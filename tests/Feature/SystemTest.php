@@ -85,6 +85,15 @@ class SystemTest extends TestCase
         Updater::apply($this->zip(['VERSION' => '1', 'artisan' => 'a', '../evil' => 'x']), $this->tmp.'/app', $this->tmp.'/b');
     }
 
+    public function test_beta_channel_also_installs_stable_releases(): void
+    {
+        $release = fn (string $v, bool $pre) => ['tag_name' => "v$v", 'prerelease' => $pre, 'assets' => [['name' => "vylaris-feedback-$v.zip", 'url' => 'u']]];
+        // Das Stable-Release ist neuer als die letzte Beta.
+        Http::fake(['*' => Http::response([$release('9.0.0', false), $release('9.0.0-beta.2', true)])]);
+        Settings::set('updates.channel', 'beta');
+        $this->assertSame('9.0.0', Updater::latest()['version']);
+    }
+
     public function test_update_channels(): void
     {
         $release = fn (string $v, bool $pre) => ['tag_name' => "v$v", 'prerelease' => $pre, 'assets' => [['name' => "vylaris-feedback-$v.zip", 'url' => 'u']]];

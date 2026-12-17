@@ -3,6 +3,7 @@
 ## Update einer Installation
 
 Verwaltung → System → Updates: Kanal **Stable** oder **Beta** wählen, suchen, installieren.
+Der Beta-Kanal erhält auch alle Stable-Releases; angeboten wird jeweils die höchste Version.
 Der Updater sichert die bisherigen Dateien und die Datenbank nach `storage/app/backups`, schaltet den Wartungsmodus ein,
 kopiert die neue Version, führt die Migrationen aus und stellt bei einem Fehler die Dateien wieder her.
 `.env` und `storage` bleiben unberührt. Bei privatem Repository ein GitHub-Token mit Leserecht eintragen.

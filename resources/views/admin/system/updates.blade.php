@@ -13,7 +13,8 @@
     </div>
     <form method="post" action="{{ route('admin.system.updates.run', 'settings') }}" class="card pad">
         @csrf
-        <x-field name="channel" :label="__('Update-Kanal')" :value="$channel" :options="['stable' => 'Stable', 'beta' => 'Beta']" />
+        <x-field name="channel" :label="__('Update-Kanal')" :value="$channel" :options="['stable' => 'Stable', 'beta' => 'Beta']"
+            :hint="__('Stable bietet nur stabile Versionen an. Beta bietet Vorabversionen und alle Stable-Updates an.')" />
         <x-field name="token" type="password" :label="__('GitHub-Token (nur bei privatem Repository)')" autocomplete="off" />
         <p class="hint mb-3">{{ __('Quelle') }}: github.com/{{ \App\Services\Updater::REPOSITORY }}</p>
         <button class="btn">{{ __('Speichern') }}</button>

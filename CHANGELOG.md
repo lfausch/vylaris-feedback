@@ -2,6 +2,7 @@
 
 ## 1.0.2
 
+- Die Update-Seite erklärt die beiden Update-Kanäle.
 - Nach der Anmeldung geht es zurück zur vorherigen Seite.
 - Angefangene Beiträge und Kommentare bleiben als Entwurf im Browser erhalten.
 - Filter wirken sofort, lassen sich zurücksetzen und stehen auf dem Handy über der Liste.
