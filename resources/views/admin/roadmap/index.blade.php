@@ -3,7 +3,7 @@
     <p class="hint mb-3">{{ __('Ziehe Karten, um Spalte oder Reihenfolge zu ändern. Ohne Maus: Eintrag öffnen und Spalte wählen.') }}</p>
     <div class="flex gap-4 overflow-x-auto pb-4" x-data="kanban">
         @foreach($columns as $column)
-            <section class="w-64 shrink-0 rounded-2xl bg-raised p-3">
+            <section class="w-64 shrink-0 rounded-2xl bg-raised p-3 xl:w-auto xl:min-w-0 xl:flex-1">
                 <h2 class="h2 mb-3 flex items-center gap-2"><span class="dot" style="background: {{ $column->color }}"></span>{{ $column->name }}</h2>
                 <div class="min-h-24 space-y-2" data-column="{{ $column->id }}" @dragover.prevent @drop.prevent="drop($event)">
                     @foreach($items->where('roadmap_column_id', $column->id) as $item)

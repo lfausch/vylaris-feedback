@@ -1,0 +1,28 @@
+# Updates und Releases
+
+## Update einer Installation
+
+Verwaltung → System → Updates: Kanal **Stable** oder **Beta** wählen, suchen, installieren.
+Der Updater sichert die bisherigen Dateien und die Datenbank nach `storage/app/backups`, schaltet den Wartungsmodus ein,
+kopiert die neue Version, führt die Migrationen aus und stellt bei einem Fehler die Dateien wieder her.
+`.env` und `storage` bleiben unberührt. Bei privatem Repository ein GitHub-Token mit Leserecht eintragen.
+
+Manuell: Archiv über die Installation entpacken (`.env` und `storage` behalten), danach auf der Update-Seite
+«Datenbank aktualisieren» wählen oder `php artisan migrate --force` ausführen.
+
+## Release-Ablauf
+
+Branches: `canary` (Entwicklung) → `beta` → `main`. Alle Workflows werden von Hand gestartet (GitHub → Actions).
+
+| Workflow | Wirkung |
+|---|---|
+| Beta-Release | führt `canary` in `beta` zusammen und veröffentlicht `X.Y.Z-beta.N` |
+| Stable-Release | führt `beta` in `main` zusammen und veröffentlicht `X.Y.Z` |
+| Beta-Bypass | führt `canary` direkt in `main` zusammen und veröffentlicht `X.Y.Z` |
+
+Die Datei `VERSION` auf `canary` enthält die nächste Version ohne Zusatz. Nach einem Stable-Release muss sie erhöht werden,
+sonst brechen die Workflows ab. Archiv lokal bauen: `scripts/build-release.sh 1.0.0-beta.1`.
+
+## Migrationen
+
+Schemaänderungen erfolgen nur über neue Dateien in `database/migrations`. Veröffentlichte Migrationen nicht ändern.
