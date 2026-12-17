@@ -66,6 +66,7 @@
         <a class="navlink" href="{{ route('account') }}"><x-avatar :user="$user" size="size-5" />{{ $user->name }}</a>
         <x-preferences />
         <form method="post" action="{{ route('logout') }}">@csrf<button class="navlink w-full cursor-pointer"><i class="bx bx-log-out"></i>{{ __('Abmelden') }}</button></form>
+        <p class="hint px-3">{{ __('Version') }} {{ \App\Services\Updater::current() }}</p>
         @if(\App\Support\Settings::get('app.show_vylaris_branding') === '1')<a class="hint block px-3" href="https://vylaris.ch">Powered by VylarisFeedback</a>@endif
     </div>
 </aside>
