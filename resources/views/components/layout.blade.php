@@ -14,6 +14,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="base-path" content="{{ request()->getBaseUrl() }}">
+    @if(session('clear_draft'))<meta name="clear-draft" content="{{ session('clear_draft') }}">@endif
     <title>{{ $title ? $title.' · ' : '' }}{{ $project?->name ?? $app }}</title>
     @if($project)<link rel="alternate" type="application/rss+xml" title="{{ $project->name }} Changelog" href="{{ route('portal.rss', $project) }}">@endif
     <script src="{{ asset('theme.js') }}"></script>
@@ -35,7 +37,7 @@
             </nav>
         @endif
         <div class="ml-auto flex items-center gap-1">
-            <a class="navlink" href="{{ route('search', $project ? ['project' => $project->slug] : []) }}" aria-label="{{ __('Suche') }}"><i class="bx bx-search text-lg"></i></a>
+            <a class="navlink" data-search title="{{ __('Suche') }} (/)" href="{{ route('search', $project ? ['project' => $project->slug] : []) }}" aria-label="{{ __('Suche') }}"><i class="bx bx-search text-lg"></i></a>
             @if($user)
                 <a class="navlink relative" href="{{ route('notifications') }}" aria-label="{{ __('Benachrichtigungen') }}"><i class="bx bx-bell text-lg"></i>@if($unread)<span class="absolute top-0 right-0 rounded-full bg-accent px-1.5 text-[10px] font-bold text-white">{{ $unread > 99 ? '99+' : $unread }}</span>@endif</a>
             @endif
@@ -51,7 +53,7 @@
                 @endif
                 <a href="{{ route('home') }}"><i class="bx bx-grid-alt"></i>{{ __('Alle Projekte') }}</a>
                 <x-preferences />
-                @if($user)<form method="post" action="{{ route('logout') }}">@csrf<button><i class="bx bx-log-out"></i>{{ __('Abmelden') }}</button></form>@endif
+                @if($user)<form method="post" action="{{ route('logout') }}" data-logout>@csrf<button><i class="bx bx-log-out"></i>{{ __('Abmelden') }}</button></form>@endif
             </x-dropdown>
         </div>
     </div>

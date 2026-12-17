@@ -3,6 +3,12 @@
 ## 1.0.1
 
 - Die installierte Version steht unten in der Verwaltungsnavigation.
+- Nach der Anmeldung geht es zurück zur vorherigen Seite.
+- Angefangene Beiträge und Kommentare bleiben als Entwurf im Browser erhalten.
+- Filter wirken sofort, lassen sich zurücksetzen und stehen auf dem Handy über der Liste.
+- Mehrere Beiträge lassen sich in der Verwaltung gemeinsam ändern und archivieren.
+- Tastenkürzel: «/» zur Suche, Ctrl+Enter zum Absenden.
+- Warnung vor ungespeicherten Änderungen, schliessbare Meldungen, einklappbarer Systembereich, lesbare Aktivitäten.
 
 ## 1.0.0
 

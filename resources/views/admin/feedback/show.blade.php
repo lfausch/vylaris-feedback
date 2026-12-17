@@ -1,7 +1,7 @@
 <x-admin :title="'#'.$feedback->number.' '.$feedback->title" :project="$project">
     <div class="grid gap-5 xl:grid-cols-[1fr_20rem]">
         <div class="min-w-0 space-y-5">
-            <form method="post" action="{{ route('admin.feedback.update', [$project, $feedback->number]) }}" class="card pad">
+            <form method="post" action="{{ route('admin.feedback.update', [$project, $feedback->number]) }}" class="card pad" data-guard>
                 @csrf @method('put')
                 <x-field name="title" :label="__('Titel')" :value="$feedback->title" required />
                 <x-markdown-editor :label="__('Beschreibung')" :value="$feedback->body" rows="8" required />

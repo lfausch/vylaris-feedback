@@ -1,5 +1,5 @@
 <x-admin :title="$entry->exists ? __('Eintrag bearbeiten') : __('Neuer Eintrag')" :project="$project">
-    <form method="post" enctype="multipart/form-data" action="{{ $entry->exists ? route('admin.changelog.update', [$project, $entry->id]) : route('admin.changelog.store', $project) }}" class="card pad">
+    <form method="post" data-guard enctype="multipart/form-data" action="{{ $entry->exists ? route('admin.changelog.update', [$project, $entry->id]) : route('admin.changelog.store', $project) }}" class="card pad">
         @csrf @if($entry->exists) @method('put') @endif
         <x-field name="title" :label="__('Titel')" :value="$entry->title" required />
         <x-markdown-editor :label="__('Beschreibung')" :value="$entry->body" rows="12" required />

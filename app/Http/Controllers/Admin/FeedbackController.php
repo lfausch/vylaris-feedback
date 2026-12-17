@@ -113,6 +113,52 @@ class FeedbackController extends AdminController
         return back()->with('status', __('Gespeichert.'));
     }
 
+    /** Status, Kategorie oder Archiv für mehrere Beiträge gleichzeitig. */
+    public function bulk(Request $request, Project $project)
+    {
+        $data = $request->validate([
+            'numbers' => 'required|array|max:100', 'numbers.*' => 'integer',
+            'status_id' => ['nullable', Rule::in($project->statuses->pluck('id'))],
+            'category_id' => ['nullable', Rule::in($project->categories->pluck('id'))],
+            'archive' => 'nullable|boolean',
+        ]);
+        $status = empty($data['status_id']) ? null : $project->statuses->firstWhere('id', (int) $data['status_id']);
+        $category = $data['category_id'] ?? null;
+        $archive = (bool) ($data['archive'] ?? false);
+        // Rechte vor der ersten Änderung prüfen.
+        if ($status || $category) {
+            $this->need($project, 'feedback.edit');
+        }
+        if ($archive) {
+            $this->need($project, 'feedback.moderate');
+        }
+        if (! $status && ! $category && ! $archive) {
+            return back()->withErrors(['numbers' => __('Wähle zuerst, was geändert werden soll.')]);
+        }
+
+        $items = $project->feedback()->with('status', 'category', 'board')->whereIn('number', $data['numbers'])->get();
+        foreach ($items as $feedback) {
+            $feedback->setRelation('project', $project);
+            if ($category && (int) $feedback->category_id !== (int) $category) {
+                FeedbackService::history($feedback, 'category_id', (string) $feedback->category_id, (string) $category);
+                $feedback->update(['category_id' => $category]);
+                if ($feedback->approved) {
+                    Webhooks::dispatch($project, 'feedback.updated', Webhooks::feedback($feedback->fresh()->setRelation('project', $project)));
+                }
+            }
+            if ($status) {
+                FeedbackService::changeStatus($feedback, $status, null);
+            }
+            if ($archive && ! $feedback->archived_at) {
+                $feedback->update(['archived_at' => now()]);
+                FeedbackService::history($feedback, 'archived', null, '1');
+            }
+        }
+        Audit::log('feedback.bulk', $project, $items->map(fn ($f) => '#'.$f->number)->implode(', '));
+
+        return back()->with('status', trans_choice(':count Beitrag geändert.|:count Beiträge geändert.', $items->count(), ['count' => $items->count()]));
+    }
+
     public function action(Request $request, Project $project, int $number, string $action)
     {
         $feedback = $this->find($project, $number, $action === 'restore');

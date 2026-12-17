@@ -113,10 +113,10 @@ class PortalController extends Controller
         $feedback = FeedbackService::create($project, $request->user(), $data, $files);
 
         if (! $feedback->approved) {
-            return redirect()->route('portal.board', $project)->with('status', __('Danke! Dein Beitrag wird vor der Veröffentlichung geprüft.'));
+            return redirect()->route('portal.board', $project)->with('clear_draft', 'new:'.$project->id)->with('status', __('Danke! Dein Beitrag wird vor der Veröffentlichung geprüft.'));
         }
 
-        return redirect()->route('portal.feedback.show', [$project, $feedback->number])->with('status', __('Danke für dein Feedback!'));
+        return redirect()->route('portal.feedback.show', [$project, $feedback->number])->with('clear_draft', 'new:'.$project->id)->with('status', __('Danke für dein Feedback!'));
     }
 
     public function similar(Request $request, Project $project)
@@ -202,7 +202,7 @@ class PortalController extends Controller
         $data = $request->validate(['body' => 'required|string|min:2|max:5000', 'parent_id' => 'nullable|integer', 'internal' => 'nullable|boolean']);
         $comment = Comments::create($feedback, $request->user(), $data['body'], $data['parent_id'] ?? null, $request->boolean('internal'));
 
-        return redirect()->to(route('portal.feedback.show', [$project, $number]).'#comment-'.$comment->id);
+        return redirect()->to(route('portal.feedback.show', [$project, $number]).'#comment-'.$comment->id)->with('clear_draft', 'comment:'.$feedback->id);
     }
 
     /** Kommentar nur, wenn er zu einem sichtbaren Beitrag dieses Projekts gehört. */

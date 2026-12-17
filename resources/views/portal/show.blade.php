@@ -35,7 +35,7 @@
                 @endforelse
 
                 @if($project->setting('comments_enabled') && \App\Support\Access::can(auth()->user(), $project, 'comments.create'))
-                    <form method="post" action="{{ route('portal.comment.store', [$project, $feedback->number]) }}" class="card pad mt-4">
+                    <form method="post" action="{{ route('portal.comment.store', [$project, $feedback->number]) }}" class="card pad mt-4" data-draft="comment:{{ $feedback->id }}">
                         @csrf
                         <x-markdown-editor :label="__('Dein Kommentar')" required minlength="2" maxlength="5000" />
                         <div class="flex flex-wrap items-center justify-between gap-3">

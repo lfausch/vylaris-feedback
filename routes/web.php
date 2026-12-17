@@ -95,6 +95,7 @@ Route::prefix('admin')->middleware('auth')->name('admin.')->group(function () {
         Route::get('/feedback', [A\FeedbackController::class, 'index'])->name('feedback');
         Route::get('/feedback/{number}', [A\FeedbackController::class, 'show'])->name('feedback.show');
         Route::put('/feedback/{number}', [A\FeedbackController::class, 'update'])->name('feedback.update');
+        Route::post('/feedback/bulk', [A\FeedbackController::class, 'bulk'])->name('feedback.bulk');
         Route::post('/feedback/{number}/{action}', [A\FeedbackController::class, 'action'])->whereIn('action', ['approve', 'archive', 'merge', 'github', 'vote-remove', 'restore'])->name('feedback.action');
         Route::delete('/feedback/{number}', [A\FeedbackController::class, 'destroy'])->name('feedback.destroy');
         Route::get('/moderation', [A\FeedbackController::class, 'moderation'])->name('moderation');

@@ -1,5 +1,5 @@
 @if(session('status'))
-    <div class="card pad mb-5 flex items-center gap-3 border-emerald-500/40" role="status"><i class="bx bx-check-circle text-xl text-emerald-500"></i><span>{{ session('status') }}</span></div>
+    <div class="card pad mb-5 flex items-center gap-3 border-emerald-500/40" role="status" x-data="{ open: true }" x-show="open"><i class="bx bx-check-circle text-xl text-emerald-500"></i><span class="flex-1">{{ session('status') }}</span><button type="button" class="cursor-pointer text-muted hover:text-text" @click="open = false" aria-label="{{ __('Schliessen') }}"><i class="bx bx-x text-xl"></i></button></div>
 @endif
 @if(session('secret'))
     <div class="card pad mb-5 border-amber-500/50" role="status">

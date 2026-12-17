@@ -12,7 +12,7 @@
         <div class="card pad">
             <h2 class="h2 mb-3">{{ __('Aktuelle Aktivitäten') }}</h2>
             @forelse($activity as $log)
-                <div class="mb-2 text-sm"><span class="font-medium">{{ $log->user?->name ?? __('System') }}</span> · <code class="text-xs">{{ $log->action }}</code> {{ $log->subject }}<div class="hint">{{ $log->project?->name }} · {{ $log->created_at->diffForHumans() }}</div></div>
+                <div class="mb-2 text-sm"><span class="font-medium">{{ $log->user?->name ?? __('System') }}</span> · <span class="muted">{{ \App\Support\Labels::audit($log->action) }}</span> {{ $log->subject }}<div class="hint">{{ $log->project?->name }} · {{ $log->created_at->diffForHumans() }}</div></div>
             @empty
                 <p class="muted text-sm">{{ __('Noch keine Aktivitäten.') }}</p>
             @endforelse

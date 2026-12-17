@@ -5,7 +5,7 @@
         'guest_feedback' => __('Feedback ohne Konto erlauben (wird immer geprüft)'), 'attachments_enabled' => __('Anhänge erlauben'), 'notify_team_new_feedback' => __('Team bei neuem Feedback benachrichtigen'),
         'show_vylaris_branding' => __('Hinweis «Powered by» anzeigen'),
     ]; @endphp
-    <form method="post" action="{{ route('admin.settings.update', $project) }}" enctype="multipart/form-data" class="card pad">
+    <form method="post" data-guard action="{{ route('admin.settings.update', $project) }}" enctype="multipart/form-data" class="card pad">
         @csrf @method('put')
         <x-field name="name" :label="__('Name')" :value="$project->name" required />
         <x-field name="description" type="textarea" :label="__('Beschreibung')" :value="$project->description" rows="3" />

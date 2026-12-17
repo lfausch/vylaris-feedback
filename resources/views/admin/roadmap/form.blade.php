@@ -1,5 +1,5 @@
 <x-admin :title="$item->exists ? __('Eintrag bearbeiten') : __('Neuer Eintrag')" :project="$project">
-    <form method="post" action="{{ $item->exists ? route('admin.roadmap.update', [$project, $item->id]) : route('admin.roadmap.store', $project) }}" class="card pad">
+    <form method="post" data-guard action="{{ $item->exists ? route('admin.roadmap.update', [$project, $item->id]) : route('admin.roadmap.store', $project) }}" class="card pad">
         @csrf @if($item->exists) @method('put') @endif
         <x-field name="title" :label="__('Titel')" :value="$item->title" required />
         <x-markdown-editor name="description" :label="__('Beschreibung')" :value="$item->description" />

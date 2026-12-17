@@ -1,7 +1,8 @@
 <x-layout :project="$project" :title="__('Feedback')">
+    @php $filtered = collect(request()->only('q', 'board', 'type', 'status', 'category'))->filter()->count(); @endphp
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
         <div><h1 class="h1">{{ $project->name }}</h1><p class="mt-1 max-w-2xl muted">{{ $project->description }}</p></div>
-        <a class="btn btn-primary" href="{{ route('portal.feedback.create', $project) }}"><i class="bx bx-plus"></i>{{ __('Feedback einreichen') }}</a>
+        <a class="btn btn-primary" href="{{ route('portal.feedback.create', array_filter(['project' => $project, 'board' => request('board')])) }}"><i class="bx bx-plus"></i>{{ __('Feedback einreichen') }}</a>
     </div>
     <div class="grid gap-6 lg:grid-cols-[1fr_16rem]">
         <section>
@@ -26,12 +27,16 @@
                     </a>
                 </article>
             @empty
-                <x-empty icon="bx-bulb"><p>{{ __('Keine Beiträge gefunden.') }}</p><a class="link" href="{{ route('portal.feedback.create', $project) }}">{{ __('Mach den ersten Vorschlag.') }}</a></x-empty>
+                <x-empty icon="bx-bulb"><p>{{ __('Keine Beiträge gefunden.') }}</p>
+                    @if($filtered)<a class="link" href="{{ route('portal.board', $project) }}">{{ __('Filter zurücksetzen') }}</a>
+                    @else<a class="link" href="{{ route('portal.feedback.create', $project) }}">{{ __('Mach den ersten Vorschlag.') }}</a>@endif
+                </x-empty>
             @endforelse
             {{ $items->links() }}
         </section>
-        <aside>
-            <form method="get" class="card pad">
+        <aside class="order-first lg:order-none" x-data="{ filters: false }">
+            <button type="button" class="btn w-full lg:hidden" @click="filters = !filters" :aria-expanded="filters"><i class="bx bx-filter-alt"></i>{{ __('Suchen und filtern') }}@if($filtered) ({{ $filtered }})@endif</button>
+            <form method="get" class="card pad mt-3 hidden lg:mt-0 lg:block" :class="filters && '!block'" data-autosubmit>
                 <input type="hidden" name="sort" value="{{ $sort }}">
                 <x-field name="q" type="search" :label="__('Suchen')" :value="request('q')" />
                 <x-field name="board" :label="__('Board')" :value="request('board')" :options="['' => __('Alle')] + $boards->pluck('name', 'id')->all()" />
@@ -39,6 +44,7 @@
                 <x-field name="status" :label="__('Status')" :value="request('status')" :options="['' => __('Alle')] + $statuses->pluck('name', 'id')->all()" />
                 <x-field name="category" :label="__('Kategorie')" :value="request('category')" :options="['' => __('Alle')] + $categories->pluck('name', 'id')->all()" />
                 <button class="btn w-full"><i class="bx bx-filter-alt"></i>{{ __('Filtern') }}</button>
+                @if($filtered)<a class="link mt-3 block text-center text-sm" href="{{ route('portal.board', $project) }}">{{ __('Filter zurücksetzen') }}</a>@endif
             </form>
         </aside>
     </div>

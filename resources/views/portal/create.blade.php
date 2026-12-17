@@ -1,7 +1,7 @@
 <x-layout :project="$project" :title="__('Feedback einreichen')">
     <div class="mx-auto max-w-2xl" x-data="similar(@js(route('portal.similar', $project)))">
         <h1 class="h1 mb-5">{{ __('Feedback einreichen') }}</h1>
-        <form method="post" action="{{ route('portal.feedback.store', $project) }}" enctype="multipart/form-data" class="card pad">
+        <form method="post" action="{{ route('portal.feedback.store', $project) }}" enctype="multipart/form-data" class="card pad" data-draft="new:{{ $project->id }}">
             @csrf
             <x-field name="title" :label="__('Titel')" required minlength="4" maxlength="160" @input="search($event.target.value)" autocomplete="off" />
             <div class="field" x-show="items.length" x-cloak>
@@ -14,7 +14,7 @@
             </div>
             <div class="grid gap-x-4 sm:grid-cols-3">
                 <x-field name="type" :label="__('Art')" :options="\App\Models\Feedback::typeLabels()" />
-                <x-field name="board_id" :label="__('Board')" :options="$boards->pluck('name', 'id')->all()" />
+                <x-field name="board_id" :label="__('Board')" :options="$boards->pluck('name', 'id')->all()" :value="request('board')" />
                 <x-field name="category_id" :label="__('Kategorie')" :options="['' => __('Keine')] + $categories->pluck('name', 'id')->all()" />
             </div>
             <x-markdown-editor :label="__('Beschreibung')" rows="8" required minlength="10" maxlength="10000" />

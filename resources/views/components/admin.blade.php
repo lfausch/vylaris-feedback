@@ -30,6 +30,8 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
+    <meta name="base-path" content="{{ request()->getBaseUrl() }}">
+    @if(session('clear_draft'))<meta name="clear-draft" content="{{ session('clear_draft') }}">@endif
     <meta name="robots" content="noindex">
     <title>{{ $title }} · {{ $project?->name ?? \App\Support\Settings::get('app.name') }}</title>
     <script src="{{ asset('theme.js') }}"></script>
@@ -56,16 +58,20 @@
         <a class="navlink" href="{{ route($route, $project) }}" @if(request()->routeIs($route, $route.'.*')) aria-current="page" @endif><i class="bx {{ $icon }} text-lg"></i>{{ $label }}</a>
     @endforeach
     @if($system)
-        <div class="hint mt-3 px-3">{{ __('System') }}</div>
-        @foreach($system as [$route, $icon, $label])
-            <a class="navlink" href="{{ route($route) }}" @if(request()->routeIs($route)) aria-current="page" @endif><i class="bx {{ $icon }} text-lg"></i>{{ $label }}</a>
-        @endforeach
+        <details class="mt-3" @if(request()->routeIs('admin.system.*')) open @endif>
+            <summary class="navlink cursor-pointer list-none"><i class="bx bx-server text-lg"></i><span class="flex-1">{{ __('System') }}</span><i class="bx bx-chevron-down"></i></summary>
+            <div class="mt-1 flex flex-col gap-1 pl-3">
+                @foreach($system as [$route, $icon, $label])
+                    <a class="navlink" href="{{ route($route) }}" @if(request()->routeIs($route)) aria-current="page" @endif><i class="bx {{ $icon }} text-lg"></i>{{ $label }}</a>
+                @endforeach
+            </div>
+        </details>
     @endif
     <div class="mt-auto border-t border-line pt-2">
         @if($project)<a class="navlink" href="{{ route('portal.board', $project) }}"><i class="bx bx-link-external"></i>{{ __('Öffentliche Ansicht') }}</a>@endif
         <a class="navlink" href="{{ route('account') }}"><x-avatar :user="$user" size="size-5" />{{ $user->name }}</a>
         <x-preferences />
-        <form method="post" action="{{ route('logout') }}">@csrf<button class="navlink w-full cursor-pointer"><i class="bx bx-log-out"></i>{{ __('Abmelden') }}</button></form>
+        <form method="post" action="{{ route('logout') }}" data-logout>@csrf<button class="navlink w-full cursor-pointer"><i class="bx bx-log-out"></i>{{ __('Abmelden') }}</button></form>
         <p class="hint px-3">{{ __('Version') }} {{ \App\Services\Updater::current() }}</p>
         @if(\App\Support\Settings::get('app.show_vylaris_branding') === '1')<a class="hint block px-3" href="https://vylaris.ch">Powered by VylarisFeedback</a>@endif
     </div>

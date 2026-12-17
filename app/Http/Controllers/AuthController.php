@@ -11,8 +11,10 @@ use Throwable;
 
 class AuthController extends Controller
 {
-    public function show()
+    public function show(Request $request)
     {
+        $this->rememberOrigin($request);
+
         return view('auth.login', ['oidc' => Oidc::enabled(), 'registration' => Settings::get('app.registration') === '1']);
     }
 
@@ -110,5 +112,19 @@ class AuthController extends Controller
         $request->session()->regenerate();
 
         return redirect()->intended(route('home'));
+    }
+
+    /** Merkt sich, wohin es nach der Anmeldung zurückgehen soll. Nur eigene Pfade. */
+    private function rememberOrigin(Request $request): void
+    {
+        $next = (string) $request->query('next');
+        if ($next === '' && ! $request->session()->has('url.intended')) {
+            $previous = (string) $request->headers->get('referer');
+            $root = url('/');
+            $next = str_starts_with($previous, $root.'/') ? substr($previous, strlen($root)) : '';
+        }
+        if (preg_match('#^/(?![/\\\\])[^\\\\\x00-\x1f]*$#', $next) && ! preg_match('#^/(login|logout|auth)(/|\?|$)#', $next) && $next !== '/') {
+            $request->session()->put('url.intended', url($next));
+        }
     }
 }
