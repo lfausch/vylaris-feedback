@@ -2,13 +2,14 @@
 
 namespace App\Services;
 
-use App\Jobs\SendSurveyInvitation;
+use App\Support\Settings;
 use App\Models\Survey;
 use App\Models\SurveyInvitation;
 use App\Models\SurveyResponse;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Mail;
 use Illuminate\Support\Facades\Validator;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -58,35 +59,81 @@ class Surveys
         }
         $invitation = $survey->invitations()->create([
             'email' => $email, 'name' => $name ? Str::limit(trim($name), 117) : null, 'reference' => $reference ? Str::limit(trim($reference), 117) : null,
-            'token' => Str::random(40), 'send_at' => $sendAt,
+            'token' => Str::random(24), 'send_at' => $sendAt,
         ]);
-        $job = SendSurveyInvitation::dispatch($invitation->id);
-        if ($sendAt) {
-            $job->delay($sendAt);
-        }
-
         return $invitation;
     }
 
-    public static function send(SurveyInvitation $invitation): void
+    /** Verschickt eine Einladung genau einmal und merkt sich, warum es nicht geklappt hat. */
+    public static function deliver(SurveyInvitation $invitation): bool
     {
-        $survey = $invitation->survey;
+        $invitation->loadMissing('survey.project.organization');
+        if (! $invitation->survey->isActive()) {
+            return false;
+        }
+        // Reservieren, damit Sofortversand und Cronjob nicht doppelt senden.
+        $claimed = SurveyInvitation::whereKey($invitation->id)->whereNull('sent_at')->whereNull('responded_at')->whereNull('failed_at')
+            ->where(fn ($q) => $q->whereNull('claimed_at')->orWhere('claimed_at', '<', now()->subMinutes(10)))
+            ->update(['claimed_at' => now()]);
+        if (! $claimed) {
+            return false;
+        }
+        $locale = app()->getLocale();
+        app()->setLocale($invitation->survey->project->locale ?: 'de');
+        try {
+            self::mail($invitation->survey, $invitation->email, $invitation->name, route('survey.invited', $invitation->token), route('survey.optout', $invitation->token));
+            $invitation->forceFill(['sent_at' => now(), 'send_error' => null])->save();
+
+            return true;
+        } catch (Throwable $e) {
+            report($e);
+            $attempts = $invitation->attempts + 1;
+            $invitation->forceFill(['attempts' => $attempts, 'send_error' => Str::limit($e->getMessage(), 480), 'failed_at' => $attempts >= 3 ? now() : null])->save();
+
+            return false;
+        } finally {
+            app()->setLocale($locale);
+        }
+    }
+
+    /** Alle fälligen Einladungen. Läuft per Cron und als Ersatz nach Seitenaufrufen. */
+    public static function sendDue(int $limit = 50): void
+    {
+        $until = microtime(true) + 40;
+        $due = SurveyInvitation::whereNull('sent_at')->whereNull('responded_at')->whereNull('failed_at')
+            ->where(fn ($q) => $q->whereNull('send_at')->orWhere('send_at', '<=', now()))
+            ->where(fn ($q) => $q->whereNull('claimed_at')->orWhere('claimed_at', '<', now()->subMinutes(10)))
+            ->whereHas('survey', fn ($q) => $q->where('status', 'active'))
+            ->orderBy('id')->limit($limit)->get();
+        foreach ($due as $invitation) {
+            if (microtime(true) > $until) {
+                break;
+            }
+            self::deliver($invitation);
+        }
+    }
+
+    /** Die Einladungsmail; wirft eine Ausnahme, wenn der Mailserver ablehnt. */
+    public static function mail(Survey $survey, string $email, ?string $name, string $link, string $optout, string $prefix = ''): void
+    {
         $company = $survey->company();
-        $replace = fn (string $text) => preg_replace('/[ ]+(?=\n|,|$)/m', '', strtr($text, ['{name}' => (string) $invitation->name, '{firma}' => $company]));
-        $link = route('survey.invited', $invitation->token);
-        $text = implode("\n\n", [
-            $replace($survey->mail_body),
-            __('Zur Umfrage:')."\n".$link,
-            __('Keine weiteren Umfragen erhalten:')."\n".route('survey.optout', $invitation->token),
-        ]);
+        $replace = fn (string $text) => preg_replace('/[ ]+(?=\r|\n|,|$)/m', '', strtr($text, ['{name}' => (string) $name, '{firma}' => $company]));
+        $subject = $prefix.$replace($survey->mail_subject);
+        $logo = $survey->project->logo ?: Settings::get('app.logo');
+        $data = [
+            'company' => $company, 'subject' => $subject, 'link' => $link, 'optout' => $optout,
+            'accent' => preg_match('/^#[0-9a-f]{6}$/i', (string) $survey->project->accent) ? $survey->project->accent : '#4f46e5',
+            'logo' => $logo && Storage::disk('local')->exists($logo) ? Storage::disk('local')->path($logo) : null,
+            'paragraphs' => array_values(array_filter(array_map('trim', preg_split('/\R{2,}/', $replace($survey->mail_body))), 'strlen')),
+        ];
         $replyTo = $survey->project->organization->survey_reply_to;
-        Mail::raw($text, function ($m) use ($invitation, $survey, $company, $replace, $replyTo) {
-            $m->to($invitation->email, $invitation->name)->from(config('mail.from.address'), $company)->subject($replace($survey->mail_subject));
+        Mail::send(['html' => 'mail.invitation', 'text' => 'mail.invitation-text'], $data, function ($m) use ($email, $name, $company, $subject, $replyTo, $optout) {
+            $m->to($email, $name)->from(config('mail.from.address'), $company)->subject($subject);
             if ($replyTo) {
                 $m->replyTo($replyTo, $company);
             }
+            $m->getHeaders()->addTextHeader('List-Unsubscribe', '<'.$optout.'>');
         });
-        $invitation->update(['sent_at' => now(), 'failed_at' => null]);
     }
 
     /** Ist die Frage bei diesen Antworten sichtbar? */

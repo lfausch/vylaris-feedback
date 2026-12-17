@@ -2,19 +2,17 @@
 @php
     $user = auth()->user();
     $can = fn (string $p) => $project && \App\Support\Access::can($user, $project, $p);
-    $links = [];
-    if ($project) {
-        $links = array_filter([
-            ['admin.surveys', 'bx-poll', __('Umfragen'), $can('surveys.results')],
-            ['admin.members', 'bx-group', __('Mitglieder & Rechte'), $can('members.manage')],
-            ['admin.integrations', 'bx-plug', __('API & Webhooks'), $can('integrations.manage')],
-            ['admin.settings', 'bx-cog', __('Einstellungen'), $can('project.settings')],
-            ['admin.audit', 'bx-history', __('Protokoll'), $can('project.settings')],
-        ], fn ($l) => $l[3]);
-    }
-    $global = [['admin.dashboard', 'bx-grid-alt', __('Dashboard')], ['admin.organizations', 'bx-buildings', __('Organisationen')]];
     $system = $user->is_superadmin ? [['admin.system.users', 'bx-user', __('Benutzer')], ['admin.system.settings', 'bx-slider', __('Konfiguration')], ['admin.system.audit', 'bx-list-check', __('Audit-Log')], ['admin.system.status', 'bx-pulse', __('Systemstatus')], ['admin.system.updates', 'bx-cloud-download', __('Updates')]] : [];
     $switch = \App\Support\Access::manageableProjects($user)->orderBy('name')->get();
+    // Ohne geöffnetes Projekt gelten die Verwaltungslinks für das einzige Projekt.
+    $manage = $project ?? ($switch->count() === 1 ? $switch->first() : null);
+    $links = $manage ? array_filter([
+        ['admin.members', 'bx-group', __('Mitglieder & Rechte'), \App\Support\Access::can($user, $manage, 'members.manage')],
+        ['admin.integrations', 'bx-plug', __('API & Webhooks'), \App\Support\Access::can($user, $manage, 'integrations.manage')],
+        ['admin.settings', 'bx-cog', __('Aussehen & Sprache'), \App\Support\Access::can($user, $manage, 'project.settings')],
+        ['admin.audit', 'bx-history', __('Protokoll'), \App\Support\Access::can($user, $manage, 'project.settings')],
+    ], fn ($l) => $l[3]) : [];
+    $inSettings = request()->routeIs('admin.system.*', 'admin.organization*', 'admin.members', 'admin.integrations', 'admin.settings', 'admin.audit');
 @endphp
 <!doctype html>
 <html lang="{{ app()->getLocale() }}" style="--accent: {{ $project?->accent ?? \App\Support\Settings::get('app.accent') }}">
@@ -35,29 +33,25 @@
 </div>
 <aside class="hidden w-full shrink-0 flex-col gap-1 border-r border-line bg-surface p-3 lg:sticky lg:top-0 lg:flex lg:h-screen lg:w-64 lg:overflow-y-auto" :class="nav && '!flex'">
     <a href="{{ route('home') }}" class="mb-2 flex items-center gap-2 px-3 py-2 font-bold"><i class="bx bx-message-square-dots text-2xl text-accent"></i>{{ \App\Support\Settings::get('app.name') }}</a>
-    @foreach($global as [$route, $icon, $label])
-        <a class="navlink" href="{{ route($route) }}" @if(request()->routeIs($route)) aria-current="page" @endif><i class="bx {{ $icon }} text-lg"></i>{{ $label }}</a>
-    @endforeach
-    @if($switch->isNotEmpty())
-        <div class="hint mt-3 px-3">{{ __('Projekt') }}</div>
-        <x-dropdown :label="__('Projekt wechseln')">
-            <x-slot:trigger><i class="bx bx-cube text-lg"></i><span class="w-40 truncate text-left">{{ $project?->name ?? __('Projekt wählen') }}</span><i class="bx bx-chevron-down"></i></x-slot:trigger>
-            @foreach($switch as $p)<a href="{{ route('admin.project', $p) }}"><span class="dot" style="background: {{ $p->accent }}"></span>{{ $p->name }}</a>@endforeach
-        </x-dropdown>
-    @endif
-    @foreach($links as [$route, $icon, $label])
-        <a class="navlink" href="{{ route($route, $project) }}" @if(request()->routeIs($route, $route.'.*')) aria-current="page" @endif><i class="bx {{ $icon }} text-lg"></i>{{ $label }}</a>
-    @endforeach
-    @if($system)
-        <details class="mt-3" @if(request()->routeIs('admin.system.*')) open @endif>
-            <summary class="navlink cursor-pointer list-none"><i class="bx bx-server text-lg"></i><span class="flex-1">{{ __('System') }}</span><i class="bx bx-chevron-down"></i></summary>
-            <div class="mt-1 flex flex-col gap-1 pl-3">
-                @foreach($system as [$route, $icon, $label])
-                    <a class="navlink" href="{{ route($route) }}" @if(request()->routeIs($route)) aria-current="page" @endif><i class="bx {{ $icon }} text-lg"></i>{{ $label }}</a>
-                @endforeach
-            </div>
-        </details>
-    @endif
+    <a class="navlink" href="{{ route('admin.dashboard') }}" @if(request()->routeIs('admin.dashboard', 'admin.surveys', 'admin.surveys.*')) aria-current="page" @endif><i class="bx bx-poll text-lg"></i>{{ __('Umfragen') }}</a>
+    <details class="mt-1" @if($inSettings) open @endif>
+        <summary class="navlink cursor-pointer list-none"><i class="bx bx-cog text-lg"></i><span class="flex-1">{{ __('Verwaltung') }}</span><i class="bx bx-chevron-down"></i></summary>
+        <div class="mt-1 flex flex-col gap-1 pl-3">
+            <a class="navlink" href="{{ route('admin.organizations') }}" @if(request()->routeIs('admin.organization*')) aria-current="page" @endif><i class="bx bx-buildings text-lg"></i>{{ __('Firma & Absender') }}</a>
+            @if($switch->count() > 1)
+                <x-dropdown :label="__('Projekt wechseln')">
+                    <x-slot:trigger><i class="bx bx-cube text-lg"></i><span class="w-36 truncate text-left">{{ $project?->name ?? __('Projekt wählen') }}</span><i class="bx bx-chevron-down"></i></x-slot:trigger>
+                    @foreach($switch as $p)<a href="{{ route('admin.settings', $p) }}"><span class="dot" style="background: {{ $p->accent }}"></span>{{ $p->name }}</a>@endforeach
+                </x-dropdown>
+            @endif
+            @foreach($links as [$route, $icon, $label])
+                <a class="navlink" href="{{ route($route, $manage) }}" @if(request()->routeIs($route)) aria-current="page" @endif><i class="bx {{ $icon }} text-lg"></i>{{ $label }}</a>
+            @endforeach
+            @foreach($system as [$route, $icon, $label])
+                <a class="navlink" href="{{ route($route) }}" @if(request()->routeIs($route)) aria-current="page" @endif><i class="bx {{ $icon }} text-lg"></i>{{ $label }}</a>
+            @endforeach
+        </div>
+    </details>
     <div class="mt-auto border-t border-line pt-2">
         <a class="navlink" href="{{ route('account') }}"><x-avatar :user="$user" size="size-5" />{{ $user->name }}</a>
         <x-preferences />

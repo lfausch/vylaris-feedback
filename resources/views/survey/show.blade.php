@@ -1,5 +1,6 @@
 @extends('survey.layout')
 @section('content')
+    @if($preview ?? false)<p class="card pad mb-4 border-amber-500/60 text-center text-sm" role="status">{{ __('Vorschau: Antworten werden nicht gespeichert.') }}</p>@endif
     @if($state === 'done')
         <div class="card pad text-center" role="status"><i class="bx bx-check-circle text-5xl text-emerald-500" aria-hidden="true"></i><p class="mt-3 whitespace-pre-line">{{ $survey->thanks ?: __('Vielen Dank für Ihre Rückmeldung!') }}</p></div>
     @elseif($state === 'closed')
@@ -47,7 +48,7 @@
                     </div>
                 </fieldset>
             @endforeach
-            <button class="btn btn-primary w-full sm:w-auto">{{ __('Antworten absenden') }}</button>
+            <button class="btn btn-primary w-full sm:w-auto" @disabled($preview ?? false)>{{ __('Antworten absenden') }}</button>
         </form>
     @endif
 @endsection

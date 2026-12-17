@@ -2,6 +2,12 @@
 
 ## 2.0.0
 
+- Einladungen gehen sofort beim Verschicken raus, auch ohne Cronjob; Fehler des Mailservers werden angezeigt. Noch nicht verschickte Einladungen aus früheren Versionen werden nicht automatisch nachgesendet.
+- Neue Einladungsmail mit Logo, Farbe und Button, dazu Vorschau und Testmail.
+- Formular-Editor auf einer Seite mit automatischem Speichern; Vorschau des Formulars.
+- Die Startseite zeigt alle Umfragen; die restliche Verwaltung ist eingeklappt.
+- Kompaktere Auswertung mit Rücklaufquote.
+
 **Achtung: Beim Update werden Feedback, Roadmap, Changelog und Anhänge samt Daten gelöscht.** Details in [docs/UPDATE.md](docs/UPDATE.md).
 
 - VylarisFeedback ist jetzt ein reines Umfrage-Werkzeug: Formulare, Einladungen, Auswertung, API.

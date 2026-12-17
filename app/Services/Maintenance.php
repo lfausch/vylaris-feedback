@@ -13,6 +13,7 @@ class Maintenance
     public static function tick(): void
     {
         Cache::put('cron.last', now()->toIso8601String(), 86400 * 30);
+        Surveys::sendDue();
         foreach (WebhookDelivery::where('status', 'pending')->where('next_attempt_at', '<=', now()->subSeconds(30))->with('webhook')->limit(20)->get() as $delivery) {
             Webhooks::deliver($delivery);
         }

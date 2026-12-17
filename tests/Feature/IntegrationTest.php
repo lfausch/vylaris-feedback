@@ -8,7 +8,6 @@ use App\Services\Surveys;
 use App\Services\Webhooks;
 use App\Support\SafeUrl;
 use Illuminate\Support\Facades\Http;
-use Illuminate\Support\Facades\Mail;
 use Tests\TestCase;
 
 class IntegrationTest extends TestCase
@@ -41,7 +40,6 @@ class IntegrationTest extends TestCase
     public function test_webhook_is_signed_and_anonymous_answers_carry_no_person(): void
     {
         Http::fake(['*' => Http::response('ok')]);
-        Mail::shouldReceive('raw');
         [, $s] = $this->setUpSurvey(true);
         $this->answer($s, 4, Surveys::invite($s, 'geheim@example.test', 'Geheim'));
         Http::assertSent(function ($request) {
@@ -70,7 +68,6 @@ class IntegrationTest extends TestCase
     public function test_api_delivers_results_and_stays_inside_the_project(): void
     {
         Http::fake();
-        Mail::shouldReceive('raw');
         [$p, $s] = $this->setUpSurvey();
         $this->answer($s, 2, Surveys::invite($s, 'a@example.test', 'Anna', 'T-7'));
         $this->answer($s, 4);

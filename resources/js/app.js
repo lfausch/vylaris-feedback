@@ -60,5 +60,79 @@ document.querySelectorAll('form[data-survey]').forEach((form) => {
     update();
 });
 
+/* Formulare, die beim Ändern selbst speichern. */
+const pending = new Set();
+document.querySelectorAll('form[data-autosave]').forEach((form) => {
+    const state = form.querySelector('[data-state]');
+    form.querySelector('[data-save]')?.setAttribute('hidden', '');
+    const save = () => {
+        // Erst auf den vorherigen Stand warten, damit die Reihenfolge stimmt.
+        form.saving = (form.saving ?? Promise.resolve()).then(async () => {
+            state.textContent = '…';
+            try {
+                const response = await fetch(form.action, { method: 'POST', headers: { Accept: 'application/json' }, body: new FormData(form) });
+                const data = await response.json().catch(() => ({}));
+                state.textContent = response.ok ? form.dataset.saved : (Object.values(data.errors ?? {})[0]?.[0] ?? data.message ?? response.statusText);
+                state.classList.toggle('text-red-500', !response.ok);
+                return response.ok;
+            } catch (error) {
+                state.textContent = error.message;
+                state.classList.add('text-red-500');
+                return false;
+            }
+        });
+        const current = form.saving;
+        pending.add(current);
+        current.finally(() => pending.delete(current));
+    };
+    form.addEventListener('change', save);
+    form.addEventListener('autosave', save);
+    form.addEventListener('submit', (event) => { event.preventDefault(); save(); });
+});
+// Verschieben, Hinzufügen usw. warten, bis alles gespeichert ist.
+document.addEventListener('submit', (event) => {
+    if (!pending.size || event.defaultPrevented || event.target.matches('[data-autosave]')) return;
+    event.preventDefault();
+    const { target, submitter } = event;
+    Promise.all([...pending]).then(() => target.requestSubmit(submitter));
+}, true);
+
+/* Frage-Editor: Antwortmöglichkeiten und Bedingungen. */
+document.querySelectorAll('form[data-question-editor]').forEach((form) => {
+    const box = form.querySelector('[data-options]');
+    const list = box.querySelector('[data-list]');
+    const addOption = () => {
+        const row = list.querySelector('[data-option]').cloneNode(true);
+        row.querySelector('input').value = '';
+        list.append(row);
+        row.querySelector('input').focus();
+    };
+    box.querySelector('[data-add]').addEventListener('click', addOption);
+    list.addEventListener('click', (event) => {
+        const button = event.target.closest('[data-remove]');
+        if (!button || list.children.length <= 2) return;
+        button.closest('[data-option]').remove();
+        form.dispatchEvent(new Event('autosave'));
+    });
+    list.addEventListener('keydown', (event) => { if (event.key === 'Enter') { event.preventDefault(); addOption(); } });
+    form.querySelector('select[name=type]').addEventListener('change', (event) => { box.hidden = !['single', 'multi'].includes(event.target.value); });
+
+    const parent = form.querySelector('select[name=condition_question_id]');
+    if (!parent) return;
+    const value = form.querySelector('select[name=condition_value]');
+    const fill = (selected) => {
+        const choices = JSON.parse(parent.selectedOptions[0]?.dataset.choices ?? '[]');
+        value.replaceChildren(...choices.map(([key, text]) => new Option(text, key, false, key === selected)));
+    };
+    fill(value.dataset.value);
+    parent.addEventListener('change', () => fill());
+});
+
+document.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', () => {
+    const input = document.querySelector(button.dataset.copy);
+    input.select();
+    navigator.clipboard?.writeText(input.value);
+}));
+
 window.Alpine = Alpine;
 Alpine.start();

@@ -2,9 +2,13 @@
 
 namespace App\Http\Middleware;
 
+use App\Services\Surveys;
 use App\Support\Settings;
+use Illuminate\Support\Carbon;
+use Illuminate\Support\Facades\Cache;
 use Closure;
 use Illuminate\Http\Request;
+use Throwable;
 
 /** Sprache, gesperrte Konten und Sicherheits-Header. */
 class Prepare
@@ -45,5 +49,21 @@ class Prepare
         }
 
         return $response;
+    }
+
+    /** Läuft der Cronjob nicht, werden fällige Einladungen nach Seitenaufrufen verschickt. */
+    public function terminate(Request $request, $response): void
+    {
+        if (app()->runningUnitTests()) {
+            return;
+        }
+        try {
+            $last = Cache::get('cron.last');
+            if ((! $last || Carbon::parse($last)->lt(now()->subMinutes(3))) && Cache::add('mail.fallback', 1, 60)) {
+                Surveys::sendDue(10);
+            }
+        } catch (Throwable $e) {
+            report($e);
+        }
     }
 }

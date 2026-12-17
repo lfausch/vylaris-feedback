@@ -1,18 +1,23 @@
 # Umfragen
 
-Verwaltung → Projekt → **Umfragen**. Verwalten dürfen Projektadministratoren und Projektmanager (Recht «Umfragen verwalten»);
+Die Startseite zeigt alle **Umfragen**. Verwalten dürfen Projektadministratoren und Projektmanager (Recht «Umfragen verwalten»);
 die Rolle «Auswertung ansehen» sieht und exportiert nur Ergebnisse.
 
 ## Ablauf
 
-1. Umfrage anlegen, am einfachsten mit der Vorlage «Kundenzufriedenheit».
-2. Fragen anpassen: Sterne, Skala 0 bis 10, Einfach- und Mehrfachauswahl, Ja/Nein, kurzer und langer Text.
-   Eine Frage kann abhängig von einer früheren Antwort erscheinen.
-3. Status auf **Aktiv** setzen.
-4. Einladen: Adressen eingeben (sofort oder geplant), per API, oder den öffentlichen Link teilen.
+1. Auf der Startseite Titel eingeben und anlegen, am einfachsten mit der Vorlage «Kundenzufriedenheit».
+2. **Formular:** Fragen direkt bearbeiten, Änderungen werden automatisch gespeichert. Mit «Vorschau» prüfen.
+3. **Versenden:** Adressen eingeben und verschicken, eine Testmail an dich selbst senden oder den öffentlichen Link teilen.
+4. **Auswertung:** ansehen oder als Excel und CSV herunterladen.
 
-Absendername und Antwortadresse stehen unter Verwaltung → Organisationen. Der Versand nutzt den
-SMTP-Server der Installation und läuft über den Cronjob.
+Absendername und Antwortadresse stehen unter Verwaltung → Firma & Absender.
+
+## Versand
+
+Der SMTP-Server wird unter Verwaltung → Konfiguration eingetragen. Bis zu zehn Einladungen gehen direkt beim Klick raus,
+grössere Mengen unmittelbar danach. Geplante Einladungen und Wiederholungen übernimmt der Cronjob; läuft er nicht,
+werden sie erst nach dem nächsten Seitenaufruf verschickt. Nach drei Fehlversuchen steht «Versand fehlgeschlagen» mit dem Grund.
+Landen Mails im Spam, braucht die Absenderdomain SPF, DKIM und DMARC.
 
 ## API
 

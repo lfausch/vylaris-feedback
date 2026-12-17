@@ -9,7 +9,7 @@
 @endif
 @if($errors->any())
     <div class="card pad mb-5 border-red-500/50" role="alert">
-        <p class="h2 flex items-center gap-2"><i class="bx bx-error-circle text-red-500"></i>{{ __('Bitte prüfe deine Eingaben.') }}</p>
-        <ul class="mt-1 list-disc pl-6 text-sm">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
+        <p class="h2 flex items-center gap-2"><i class="bx bx-error-circle text-red-500"></i>{{ $errors->has('send') ? __('Das hat nicht geklappt.') : __('Bitte prüfe deine Eingaben.') }}</p>
+        <ul class="mt-1 list-disc pl-6 text-sm break-words">@foreach($errors->all() as $error)<li>{{ $error }}</li>@endforeach</ul>
     </div>
 @endif

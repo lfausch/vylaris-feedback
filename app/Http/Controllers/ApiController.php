@@ -129,6 +129,10 @@ class ApiController extends Controller
         $hours = (int) ($data['delay_hours'] ?? 0);
         $result = Surveys::invite($s, $data['email'], $data['name'] ?? null, $data['reference'] ?? null, $hours ? now()->addHours($hours) : null);
 
+        if (! is_string($result) && ! $hours) {
+            defer(fn () => Surveys::deliver($result));
+        }
+
         return is_string($result)
             ? response()->json(['data' => ['invited' => false, 'reason' => $result]])
             : response()->json(['data' => ['invited' => true, 'id' => $result->id]], 201);

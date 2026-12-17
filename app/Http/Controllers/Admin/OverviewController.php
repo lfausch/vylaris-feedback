@@ -2,14 +2,12 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\AuditLog;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\Survey;
 use App\Services\Audit;
 use App\Services\Projects;
-use App\Models\SurveyInvitation;
-use App\Models\SurveyResponse;
+use App\Services\Surveys;
 use App\Support\Access;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -29,25 +27,55 @@ class OverviewController extends AdminController
         abort_unless(Access::isOrgAdmin(auth()->user(), $organization->id), 404);
     }
 
-    public function dashboard()
+    /** Startseite: alle Umfragen, egal in welchem Projekt. */
+    public function dashboard(Request $request, ?Project $only = null)
     {
-        $user = auth()->user();
-        $projects = Access::manageableProjects($user)->with('organization')->withCount('surveys')->orderBy('name')->get();
-        abort_unless($projects->isNotEmpty() || $user->is_superadmin || $user->organizationMemberships()->where('role', 'admin')->exists(), 403);
-        $ids = $projects->filter(fn ($p) => Access::can($user, $p, 'surveys.results'))->pluck('id')->all();
-        $since = now()->subDays(30);
-        $responses = SurveyResponse::whereIn('survey_id', Survey::whereIn('project_id', $ids)->select('id'))->where('created_at', '>=', $since);
+        $user = $request->user();
+        $projects = Access::manageableProjects($user)->orderBy('name')->get();
+        $orgAdmin = $user->is_superadmin || $user->organizationMemberships()->where('role', 'admin')->exists();
+        abort_unless($projects->isNotEmpty() || $orgAdmin, 403);
+        $visible = $projects->filter(fn ($p) => Access::can($user, $p, 'surveys.results') && (! $only || $p->id === $only->id));
+        abort_if($only && $visible->isEmpty(), 403);
+        $creatable = $projects->filter(fn ($p) => Access::can($user, $p, 'surveys.manage') && (! $only || $p->id === $only->id))->values();
 
         return view('admin.dashboard', [
-            'projects' => $projects,
-            'stats' => [
-                'surveys' => Survey::whereIn('project_id', $ids)->where('status', 'active')->count(),
-                'invited' => SurveyInvitation::whereIn('survey_id', Survey::whereIn('project_id', $ids)->select('id'))->where('created_at', '>=', $since)->count(),
-                'answered' => (clone $responses)->count(),
-                'low' => (clone $responses)->where('low', true)->count(),
-            ],
-            'activity' => AuditLog::whereIn('project_id', $ids)->with('user', 'project')->orderByDesc('id')->limit(12)->get(),
+            'project' => $only,
+            'surveys' => Survey::whereIn('project_id', $visible->pluck('id'))->with('project')->withCount(['invitations', 'responses'])->latest('id')->get(),
+            'creatable' => $creatable,
+            'manageable' => $creatable->pluck('id')->all(),
+            'setup' => $projects->isEmpty() && $orgAdmin,
+            'multiple' => $projects->count() > 1,
         ]);
+    }
+
+    public function projectSurveys(Request $request, Project $project)
+    {
+        return $this->dashboard($request, $project);
+    }
+
+    /** Neue Umfrage von der Startseite; legt beim ersten Mal Firma und Projekt gleich mit an. */
+    public function quickStore(Request $request)
+    {
+        $user = $request->user();
+        $data = $request->validate(['title' => 'required|string|max:160', 'project_id' => 'nullable|integer', 'company' => 'nullable|string|max:120']);
+        $projects = Access::manageableProjects($user)->orderBy('name')->get()->filter(fn ($p) => Access::can($user, $p, 'surveys.manage'));
+        $project = isset($data['project_id']) ? $projects->firstWhere('id', (int) $data['project_id']) : $projects->first();
+
+        if (! $project) {
+            abort_if(Access::manageableProjects($user)->exists(), 403);
+            $organization = Organization::all()->first(fn ($o) => Access::isOrgAdmin($user, $o->id));
+            if (! $organization) {
+                abort_unless($user->is_superadmin, 403);
+                $name = $request->validate(['company' => 'required|string|max:120'])['company'];
+                $organization = Organization::create(['name' => $name, 'slug' => self::uniqueSlug(Organization::class, $name)]);
+            }
+            $project = Projects::create($organization, ['name' => __('Umfragen'), 'slug' => self::uniqueSlug(Project::class, 'umfragen'), 'locale' => app()->getLocale()], $user);
+        }
+
+        $survey = Surveys::create($project->id, $data['title'], $request->boolean('template'));
+        Audit::log('survey.created', $project, $survey->title);
+
+        return redirect()->route('admin.surveys.edit', [$project, $survey->id]);
     }
 
     public function organizations()

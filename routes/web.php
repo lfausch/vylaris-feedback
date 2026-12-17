@@ -42,6 +42,7 @@ Route::middleware('auth')->group(function () {
 // Verwaltung
 Route::prefix('admin')->middleware('auth')->name('admin.')->group(function () {
     Route::get('/', [A\OverviewController::class, 'dashboard'])->name('dashboard');
+    Route::post('/surveys', [A\OverviewController::class, 'quickStore'])->name('quick-survey');
     Route::get('/organizations', [A\OverviewController::class, 'organizations'])->name('organizations');
     Route::post('/organizations', [A\OverviewController::class, 'storeOrganization'])->name('organizations.store');
     Route::get('/organizations/{organization}', [A\OverviewController::class, 'organization'])->name('organization');
@@ -71,9 +72,14 @@ Route::prefix('admin')->middleware('auth')->name('admin.')->group(function () {
         Route::post('/tokens', [A\IntegrationController::class, 'storeToken'])->name('tokens.store');
         Route::delete('/tokens/{token}', [A\IntegrationController::class, 'destroyToken'])->name('tokens.destroy');
 
-        Route::get('/surveys', [A\SurveyController::class, 'index'])->name('surveys');
+        Route::get('/surveys', [A\OverviewController::class, 'projectSurveys'])->name('surveys');
         Route::post('/surveys', [A\SurveyController::class, 'store'])->name('surveys.store');
         Route::prefix('surveys/{survey}')->whereNumber(['survey', 'question', 'invitation', 'response'])->name('surveys.')->group(function () {
+            Route::get('/preview', [A\SurveyController::class, 'preview'])->name('preview');
+            Route::post('/status', [A\SurveyController::class, 'status'])->name('status');
+            Route::post('/test-mail', [A\SurveyController::class, 'testMail'])->middleware('throttle:write')->name('test-mail');
+            Route::post('/invitations/{invitation}/resend', [A\SurveyController::class, 'resend'])->name('invitations.resend');
+            Route::post('/questions/{question}/duplicate', [A\SurveyController::class, 'duplicateQuestion'])->name('questions.duplicate');
             Route::get('/', [A\SurveyController::class, 'edit'])->name('edit');
             Route::put('/', [A\SurveyController::class, 'update'])->name('update');
             Route::delete('/', [A\SurveyController::class, 'destroy'])->name('destroy');
