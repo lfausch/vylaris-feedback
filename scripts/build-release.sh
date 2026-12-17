@@ -9,9 +9,10 @@ trap 'rm -rf "$STAGE"' EXIT
 
 git -C "$ROOT" archive HEAD | tar -x -C "$STAGE"
 cd "$STAGE"
-composer install --no-dev --optimize-autoloader --no-interaction --no-progress
+composer install --no-dev --prefer-dist --optimize-autoloader --no-interaction --no-progress
 npm ci --no-audit --no-fund
 npm run build
+find vendor -mindepth 3 -maxdepth 3 -name .git -exec rm -rf {} +
 echo "$VERSION" > VERSION
 rm -rf node_modules tests .github scripts phpunit.xml package.json package-lock.json vite.config.js resources/css resources/js
 mkdir -p "$ROOT/build"

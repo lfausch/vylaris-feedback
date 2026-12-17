@@ -9,7 +9,6 @@ Route::get('/search', [C\PortalController::class, 'search'])->middleware('thrott
 Route::get('/media/{path}', [C\PortalController::class, 'media'])->where('path', '(logos|avatars|branding)/[A-Za-z0-9]+\.(png|jpg|jpeg|gif|webp)')->name('media');
 Route::get('/locale/{locale}', [C\AccountController::class, 'locale'])->name('locale');
 Route::match(['get', 'post'], '/cron/{token}', C\CronController::class)->middleware('throttle:12,1')->name('cron');
-Route::get('/widget.js', [C\EmbedController::class, 'script'])->name('widget.script');
 Route::post('/hooks/github/{project}', C\GitHubHookController::class)->middleware('throttle:120,1')->name('hooks.github');
 
 // Anmeldung

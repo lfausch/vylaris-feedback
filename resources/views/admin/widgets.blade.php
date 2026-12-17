@@ -2,7 +2,7 @@
     @if(! $project->isPublic() || $project->setting('login_required_to_view'))<div class="card pad mb-4 border-amber-500/50">{{ __('Widgets funktionieren nur bei öffentlichen Projekten ohne Anmeldepflicht.') }}</div>@endif
     @unless($project->setting('allowed_domains'))<div class="card pad mb-4 border-amber-500/50">{{ __('Trage zuerst in den Einstellungen die erlaubten Domains ein, sonst blockiert der Browser die Einbettung.') }} <a class="link" href="{{ route('admin.settings', $project) }}">{{ __('Einstellungen') }}</a></div>@endunless
     @php
-        $src = route('widget.script');
+        $src = asset('widget.js');
         $snippets = [
             __('Feedback-Button') => "<script src=\"{$src}\" data-project=\"{$project->slug}\" data-widget=\"button\"\n  data-position=\"bottom-right\" data-color=\"{$project->accent}\" data-label=\"Feedback\"\n  data-lang=\"{$project->locale}\" data-theme=\"auto\" async></script>",
             __('Feedback-Widget (eingebettet)') => "<div id=\"vf-feedback\"></div>\n<script src=\"{$src}\" data-project=\"{$project->slug}\" data-widget=\"feedback\" data-target=\"#vf-feedback\" async></script>",

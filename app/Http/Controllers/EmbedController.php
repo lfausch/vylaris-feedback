@@ -23,11 +23,6 @@ use Throwable;
  */
 class EmbedController extends Controller
 {
-    public function script()
-    {
-        return response()->file(public_path('widget/widget.js'), ['Content-Type' => 'application/javascript; charset=UTF-8', 'Cache-Control' => 'public, max-age=3600', 'Cross-Origin-Resource-Policy' => 'cross-origin']);
-    }
-
     /** Widgets zeigen ausschliesslich, was anonyme Besucher sehen dürfen. */
     private function gate(Project $project): void
     {
