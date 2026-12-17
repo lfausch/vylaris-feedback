@@ -31,6 +31,8 @@
         @csrf @method('put')
         <x-field name="name" :label="__('Name')" :value="$organization->name" required />
         <x-field name="description" type="textarea" :label="__('Beschreibung')" :value="$organization->description" rows="2" />
+        <x-field name="survey_sender_name" :label="__('Absendername für Umfragen')" :value="$organization->survey_sender_name" :hint="__('Ersetzt {firma} in Einladungen. Leer: Name der Organisation.')" />
+        <x-field name="survey_reply_to" type="email" :label="__('Antwortadresse für Umfragen')" :value="$organization->survey_reply_to" />
         <button class="btn btn-primary">{{ __('Speichern') }}</button>
     </form>
     @can('superadmin')

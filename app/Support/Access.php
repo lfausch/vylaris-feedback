@@ -20,7 +20,7 @@ class Access
     public const PERMISSIONS = [
         'feedback.create', 'comments.create', 'votes.cast', 'internal.view', 'feedback.edit', 'feedback.moderate',
         'feedback.delete', 'votes.manage', 'comments.moderate', 'roadmap.edit', 'changelog.publish',
-        'project.settings', 'members.manage', 'integrations.manage', 'stats.view',
+        'project.settings', 'members.manage', 'integrations.manage', 'stats.view', 'surveys.manage',
     ];
 
     public static function roleLabels(): array
@@ -38,7 +38,7 @@ class Access
             'internal.view' => __('Interne Inhalte sehen'), 'feedback.edit' => __('Feedback bearbeiten'), 'feedback.moderate' => __('Feedback moderieren'),
             'feedback.delete' => __('Feedback löschen'), 'votes.manage' => __('Stimmen verwalten'), 'comments.moderate' => __('Kommentare moderieren'),
             'roadmap.edit' => __('Roadmap bearbeiten'), 'changelog.publish' => __('Changelog veröffentlichen'), 'project.settings' => __('Projekteinstellungen bearbeiten'),
-            'members.manage' => __('Mitglieder verwalten'), 'integrations.manage' => __('Integrationen und Webhooks'), 'stats.view' => __('Statistiken ansehen'),
+            'members.manage' => __('Mitglieder verwalten'), 'integrations.manage' => __('Integrationen und Webhooks'), 'stats.view' => __('Statistiken ansehen'), 'surveys.manage' => __('Umfragen verwalten'),
         ];
     }
 
@@ -47,7 +47,7 @@ class Access
         $community = ['feedback.create', 'comments.create', 'votes.cast'];
         $developer = [...$community, 'internal.view', 'feedback.edit', 'stats.view', 'roadmap.edit'];
         $moderator = [...$community, 'internal.view', 'feedback.edit', 'feedback.moderate', 'comments.moderate', 'stats.view'];
-        $manager = [...$moderator, 'feedback.delete', 'roadmap.edit', 'changelog.publish', 'votes.manage'];
+        $manager = [...$moderator, 'feedback.delete', 'roadmap.edit', 'changelog.publish', 'votes.manage', 'surveys.manage'];
 
         return match ($role) {
             'admin' => self::PERMISSIONS,

@@ -148,5 +148,31 @@ Alpine.data('selection', () => ({
     all(checked) { this.$root.querySelectorAll('input[name="numbers[]"]').forEach((box) => { box.checked = checked; }); this.update(); },
 }));
 
+/* Umfragen: bedingte Fragen ein- und ausblenden. */
+document.querySelectorAll('form[data-survey]').forEach((form) => {
+    const questions = [...form.querySelectorAll('[data-question]')];
+    const update = () => {
+        const answers = {};
+        questions.forEach((box) => {
+            const rule = box.dataset.condition ? JSON.parse(box.dataset.condition) : null;
+            let visible = true;
+            if (rule) {
+                const given = answers[rule.question] ?? [];
+                const hit = given.includes(rule.value);
+                if (!given.length) visible = false;
+                else if (rule.op === 'lte') visible = Number(given[0]) <= Number(rule.value);
+                else if (rule.op === 'gte') visible = Number(given[0]) >= Number(rule.value);
+                else visible = rule.op === 'neq' ? !hit : hit;
+            }
+            box.hidden = !visible;
+            const inputs = [...box.querySelectorAll('input, textarea')];
+            inputs.forEach((input) => { input.disabled = !visible; });
+            if (visible) answers[box.dataset.question] = inputs.filter((i) => !['radio', 'checkbox'].includes(i.type) || i.checked).map((i) => i.value).filter((v) => v !== '');
+        });
+    };
+    form.addEventListener('change', update);
+    update();
+});
+
 window.Alpine = Alpine;
 Alpine.start();

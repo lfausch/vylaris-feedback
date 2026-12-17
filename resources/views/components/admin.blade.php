@@ -10,6 +10,7 @@
             ['admin.moderation', 'bx-shield', __('Moderation'), $can('feedback.moderate') || $can('comments.moderate')],
             ['admin.roadmap', 'bx-map-alt', __('Roadmap'), $can('roadmap.edit')],
             ['admin.changelog', 'bx-news', __('Changelog'), $can('changelog.publish')],
+            ['admin.surveys', 'bx-poll', __('Umfragen'), $can('surveys.manage')],
             ['admin.stats', 'bx-bar-chart-alt-2', __('Statistiken'), $can('stats.view')],
             ['admin.taxonomy', 'bx-purchase-tag', __('Kategorien & Status'), $can('project.settings')],
             ['admin.members', 'bx-group', __('Mitglieder & Rechte'), $can('members.manage')],

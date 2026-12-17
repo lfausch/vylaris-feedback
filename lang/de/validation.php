@@ -50,6 +50,8 @@ return [
         'uncompromised' => ':attribute ist in einem Datenleck aufgetaucht.',
     ],
     'attributes' => [
+        'recipients' => 'Empfänger', 'label' => 'Frage', 'mail_subject' => 'Betreff', 'mail_body' => 'Text', 'alert_email' => 'Alarm-Adresse',
+        'survey_sender_name' => 'Absendername', 'survey_reply_to' => 'Antwortadresse',
         'email' => 'E-Mail-Adresse',
         'password' => 'Passwort',
         'title' => 'Titel',

@@ -71,7 +71,8 @@ class OverviewController extends AdminController
     public function updateOrganization(Request $request, Organization $organization)
     {
         $this->manage($organization);
-        $organization->update($request->validate(['name' => 'required|string|max:120', 'description' => 'nullable|string|max:500']));
+        $organization->update($request->validate(['name' => 'required|string|max:120', 'description' => 'nullable|string|max:500',
+            'survey_sender_name' => ['nullable', 'string', 'max:120', 'not_regex:/[\r\n]/'], 'survey_reply_to' => 'nullable|email|max:190']));
         Audit::log('organization.updated', null, $organization->name, organizationId: $organization->id);
 
         return back()->with('status', __('Gespeichert.'));

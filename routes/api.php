@@ -12,6 +12,8 @@ Route::prefix('v1/projects/{project}')->middleware('throttle:api')->group(functi
     Route::get('/roadmap', [Api::class, 'roadmap']);
     Route::get('/changelog', [Api::class, 'changelog']);
     Route::get('/meta', [Api::class, 'meta']);
+    Route::get('/surveys', [Api::class, 'surveys']);
+    Route::post('/surveys/{survey}/invitations', [Api::class, 'invite'])->whereNumber('survey');
 });
 
 // Ohne Token, nur für öffentliche Projekte; CORS gemäss Domain-Liste.

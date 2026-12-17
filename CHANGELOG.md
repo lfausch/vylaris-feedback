@@ -1,7 +1,8 @@
 # Änderungen
 
-## 1.0.2
+## 1.1.0
 
+- Neu: Umfragen mit Formular-Editor, bedingten Fragen, Einladungen per Mail und API, öffentlichem Link, Auswertung, Excel- und CSV-Export und Alarm bei schlechten Bewertungen.
 - Die Update-Seite erklärt die beiden Update-Kanäle.
 - Nach der Anmeldung geht es zurück zur vorherigen Seite.
 - Angefangene Beiträge und Kommentare bleiben als Entwurf im Browser erhalten.

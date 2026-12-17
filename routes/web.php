@@ -11,6 +11,14 @@ Route::get('/locale/{locale}', [C\AccountController::class, 'locale'])->name('lo
 Route::match(['get', 'post'], '/cron/{token}', C\CronController::class)->middleware('throttle:12,1')->name('cron');
 Route::post('/hooks/github/{project}', C\GitHubHookController::class)->middleware('throttle:120,1')->name('hooks.github');
 
+// Umfragen
+Route::get('/s/{token}', [C\SurveyController::class, 'show'])->middleware('throttle:60,1')->name('survey.show');
+Route::post('/s/{token}', [C\SurveyController::class, 'store'])->middleware('throttle:write')->name('survey.submit');
+Route::get('/u/{token}', [C\SurveyController::class, 'invited'])->middleware('throttle:60,1')->name('survey.invited');
+Route::post('/u/{token}', [C\SurveyController::class, 'storeInvited'])->middleware('throttle:write')->name('survey.invited.submit');
+Route::get('/u/{token}/abmelden', [C\SurveyController::class, 'optout'])->middleware('throttle:60,1')->name('survey.optout');
+Route::post('/u/{token}/abmelden', [C\SurveyController::class, 'storeOptout'])->middleware('throttle:write')->name('survey.optout.store');
+
 // Anmeldung
 Route::middleware('guest')->group(function () {
     Route::get('/login', [C\AuthController::class, 'show'])->name('login');
@@ -139,6 +147,23 @@ Route::prefix('admin')->middleware('auth')->name('admin.')->group(function () {
         Route::delete('/github', [A\IntegrationController::class, 'removeGithub'])->name('github.destroy');
         Route::post('/tokens', [A\IntegrationController::class, 'storeToken'])->name('tokens.store');
         Route::delete('/tokens/{token}', [A\IntegrationController::class, 'destroyToken'])->name('tokens.destroy');
+        Route::get('/surveys', [A\SurveyController::class, 'index'])->name('surveys');
+        Route::post('/surveys', [A\SurveyController::class, 'store'])->name('surveys.store');
+        Route::prefix('surveys/{survey}')->whereNumber(['survey', 'question', 'invitation', 'response'])->name('surveys.')->group(function () {
+            Route::get('/', [A\SurveyController::class, 'edit'])->name('edit');
+            Route::put('/', [A\SurveyController::class, 'update'])->name('update');
+            Route::delete('/', [A\SurveyController::class, 'destroy'])->name('destroy');
+            Route::post('/questions', [A\SurveyController::class, 'storeQuestion'])->name('questions.store');
+            Route::put('/questions/{question}', [A\SurveyController::class, 'updateQuestion'])->name('questions.update');
+            Route::post('/questions/{question}/move', [A\SurveyController::class, 'moveQuestion'])->name('questions.move');
+            Route::delete('/questions/{question}', [A\SurveyController::class, 'destroyQuestion'])->name('questions.destroy');
+            Route::get('/invitations', [A\SurveyController::class, 'invitations'])->name('invitations');
+            Route::post('/invitations', [A\SurveyController::class, 'invite'])->name('invite');
+            Route::delete('/invitations/{invitation}', [A\SurveyController::class, 'destroyInvitation'])->name('invitations.destroy');
+            Route::get('/results', [A\SurveyController::class, 'results'])->name('results');
+            Route::get('/export/{format}', [A\SurveyController::class, 'export'])->whereIn('format', ['csv', 'xlsx'])->name('export');
+            Route::delete('/responses/{response}', [A\SurveyController::class, 'destroyResponse'])->name('responses.destroy');
+        });
         Route::get('/widgets', [A\IntegrationController::class, 'widgets'])->name('widgets');
     });
 

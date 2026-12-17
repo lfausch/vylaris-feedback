@@ -75,4 +75,16 @@
     .empty i { @apply text-4xl; }
     dialog.modal { @apply m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-6 text-text backdrop:bg-black/60 backdrop:backdrop-blur-sm; }
     .dragging { @apply opacity-40; }
+    .scale span { @apply flex size-10 cursor-pointer items-center justify-center rounded-xl border border-line text-sm font-semibold transition-colors hover:border-accent; }
+    .scale input:checked + span { @apply border-accent bg-accent text-white; }
+    .scale input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
 }
+
+/* Ausserhalb der Ebenen, weil die Boxicons-Regeln sonst gewinnen. */
+.stars { display: flex; flex-direction: row-reverse; justify-content: flex-end; }
+.stars label { @apply cursor-pointer px-0.5 text-4xl text-muted; }
+.stars label .bxs-star { display: none; }
+.stars input:checked ~ label, .stars label:hover, .stars label:hover ~ label { @apply text-amber-400; }
+.stars input:checked ~ label .bxs-star { display: inline-block; }
+.stars input:checked ~ label .bx-star { display: none; }
+.stars input:focus-visible + label { outline: 2px solid var(--accent); border-radius: 8px; }

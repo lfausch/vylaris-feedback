@@ -10,6 +10,7 @@ Lizenz: [AGPL-3.0](LICENSE).
 - Duplikatvorschläge beim Schreiben, Zusammenführen, Moderation und Meldungen
 - Öffentliche oder private Projekte, Rollen und Rechte je Projekt
 - Roadmap (Kanban, Liste, Zeitachse) und Changelog mit Entwürfen, Planung und RSS
+- Umfragen mit Einladungen per Mail und API, Auswertung und Export
 - Widgets für fremde Seiten, API mit Zugriffstoken, signierte Webhooks
 - Anmeldung per E-Mail-Link, Passwort oder OpenID Connect (VylarisAuth)
 - GitHub-Anbindung, Statistiken, globale Suche, Audit-Log
@@ -25,6 +26,7 @@ Node, Docker oder dauerhaft laufende Prozesse sind auf dem Server nicht nötig.
 
 - [Installation](docs/INSTALL.md)
 - [Updates und Releases](docs/UPDATE.md)
+- [Umfragen](docs/UMFRAGEN.md)
 - [Widgets](docs/WIDGETS.md)
 - [API und Webhooks](docs/API.md)
 - [Architektur](docs/ARCHITECTURE.md)

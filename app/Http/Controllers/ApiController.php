@@ -4,6 +4,8 @@ namespace App\Http\Controllers;
 
 use App\Models\ApiToken;
 use App\Models\Feedback;
+use App\Models\Survey;
+use App\Services\Surveys;
 use App\Models\Project;
 use App\Services\Comments;
 use App\Services\FeedbackService;
@@ -31,6 +33,33 @@ class ApiController extends Controller
     private function find(Project $project, int $number): Feedback
     {
         return Visibility::feedback($project, auth()->user())->where('number', $number)->firstOrFail()->setRelation('project', $project);
+    }
+
+    public function surveys(Request $request, Project $project)
+    {
+        $this->token($request, $project);
+        abort_unless(Access::can(auth()->user(), $project, 'surveys.manage'), 403);
+
+        return response()->json(['data' => Survey::where('project_id', $project->id)->orderBy('id')->get(['id', 'title', 'status'])]);
+    }
+
+    /** Einladung nach einem Kundenkontakt, z. B. aus Ticketsystem oder CRM. */
+    public function invite(Request $request, Project $project, int $survey)
+    {
+        $this->token($request, $project, true);
+        abort_unless(Access::can(auth()->user(), $project, 'surveys.manage'), 403);
+        $survey = Survey::where('project_id', $project->id)->findOrFail($survey)->setRelation('project', $project);
+        abort_unless($survey->isActive(), 409, 'Survey is not active');
+        $data = $request->validate([
+            'email' => 'required|email|max:190', 'name' => 'nullable|string|max:120', 'reference' => 'nullable|string|max:120',
+            'delay_hours' => 'nullable|integer|min:0|max:720',
+        ]);
+        $hours = (int) ($data['delay_hours'] ?? 0);
+        $result = Surveys::invite($survey, $data['email'], $data['name'] ?? null, $data['reference'] ?? null, $hours ? now()->addHours($hours) : null);
+
+        return is_string($result)
+            ? response()->json(['data' => ['invited' => false, 'reason' => $result]])
+            : response()->json(['data' => ['invited' => true, 'id' => $result->id]], 201);
     }
 
     public function index(Request $request, Project $project)
