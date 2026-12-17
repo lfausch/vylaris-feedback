@@ -5,29 +5,30 @@ namespace App\Http\Controllers;
 use App\Models\Survey;
 use App\Models\SurveyInvitation;
 use App\Services\Surveys;
+use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
 /** Öffentliche Umfrageseiten: persönlicher Einladungslink oder öffentlicher Link. */
 class SurveyController extends Controller
 {
-    private function locale(Survey $survey): void
+    private function locale(): void
     {
-        app()->setLocale($survey->project->locale ?: 'de');
+        app()->setLocale(Settings::get('app.default_locale'));
     }
 
     private function page(Survey $survey, ?SurveyInvitation $invitation, string $action, bool $done = false)
     {
-        $this->locale($survey);
+        $this->locale();
         $state = $done || $invitation?->responded_at ? 'done' : ($survey->isActive() ? 'open' : 'closed');
 
-        return response()->view('survey.show', compact('survey', 'state', 'action') + ['project' => $survey->project])
+        return response()->view('survey.show', compact('survey', 'state', 'action'))
             ->header('X-Robots-Tag', 'noindex');
     }
 
     private function submit(Request $request, Survey $survey, ?SurveyInvitation $invitation)
     {
-        $this->locale($survey);
+        $this->locale();
         abort_unless($survey->isActive(), 403);
         abort_if($request->filled('website'), 422);
         Surveys::respond($survey, $request->all(), $invitation);
@@ -74,16 +75,16 @@ class SurveyController extends Controller
     public function optout(string $token)
     {
         $invitation = $this->invitation($token);
-        $this->locale($invitation->survey);
+        $this->locale();
 
-        return view('survey.optout', ['survey' => $invitation->survey, 'project' => $invitation->survey->project, 'token' => $token, 'done' => (bool) session('opted_out')]);
+        return view('survey.optout', ['survey' => $invitation->survey, 'token' => $token, 'done' => (bool) session('opted_out')]);
     }
 
     public function storeOptout(string $token)
     {
         $invitation = $this->invitation($token);
         DB::table('survey_optouts')->insertOrIgnore([
-            'organization_id' => $invitation->survey->project->organization_id, 'email_hash' => Surveys::emailHash($invitation->email), 'created_at' => now(),
+            'email_hash' => Surveys::emailHash($invitation->email), 'created_at' => now(),
         ]);
 
         return redirect()->route('survey.optout', $token)->with('opted_out', true);

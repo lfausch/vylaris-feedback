@@ -3,7 +3,6 @@
 namespace App\Services;
 
 use App\Jobs\DeliverWebhook;
-use App\Models\Project;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Support\SafeUrl;
@@ -20,9 +19,9 @@ class Webhooks
 
     private const BACKOFF = [1 => 60, 2 => 300, 3 => 1800, 4 => 7200];
 
-    public static function dispatch(Project $project, string $event, array $data): void
+    public static function dispatch(string $event, array $data): void
     {
-        foreach (Webhook::where('project_id', $project->id)->where('active', true)->get() as $hook) {
+        foreach (Webhook::where('active', true)->get() as $hook) {
             if (! in_array($event, $hook->events ?? [], true)) {
                 continue;
             }
@@ -30,7 +29,7 @@ class Webhooks
                 'webhook_id' => $hook->id,
                 'uuid' => (string) Str::uuid(),
                 'event' => $event,
-                'payload' => json_encode(['event' => $event, 'project' => $project->slug, 'created_at' => now()->toIso8601String(), 'data' => $data], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
+                'payload' => json_encode(['event' => $event, 'created_at' => now()->toIso8601String(), 'data' => $data], JSON_UNESCAPED_SLASHES | JSON_UNESCAPED_UNICODE),
                 'next_attempt_at' => now(),
             ]);
             DeliverWebhook::dispatch($delivery->id);

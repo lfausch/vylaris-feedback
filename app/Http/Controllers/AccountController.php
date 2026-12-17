@@ -58,7 +58,7 @@ class AccountController extends Controller
         $request->validate(['confirm' => ['required', Rule::in([$request->user()->email])]]);
         $user = $request->user();
         if ($user->is_superadmin && \App\Models\User::where('is_superadmin', true)->count() < 2) {
-            return back()->withErrors(['confirm' => __('Das letzte Superadmin-Konto kann nicht gelöscht werden.')]);
+            return back()->withErrors(['confirm' => __('Das letzte Administratorkonto kann nicht gelöscht werden.')]);
         }
         Auth::logout();
         PersonalData::anonymize($user);

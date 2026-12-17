@@ -94,8 +94,8 @@ class Oidc
         if (! $email || ! $verified) {
             throw new RuntimeException('Email not verified');
         }
-        $user = User::where('email', $email)->first()
-            ?? User::create(['name' => Str::limit($info['name'] ?? $info['preferred_username'] ?? Str::before($email, '@'), 100, ''), 'email' => $email]);
+        // Konten legt nur die Administration an; die Anmeldung beim Anbieter allein genügt nicht.
+        $user = User::where('email', $email)->first() ?? throw new RuntimeException('No account for this address');
         $user->forceFill(['oidc_sub' => $info['sub'], 'email_verified_at' => $user->email_verified_at ?? now()])->save();
 
         return $user;

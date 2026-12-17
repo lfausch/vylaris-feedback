@@ -3,6 +3,8 @@
     <form method="post" enctype="multipart/form-data" action="{{ route('admin.system.settings.save', 'general') }}" class="card pad mb-5">
         @csrf @method('put')<h2 class="h2 mb-3">{{ __('Allgemein und Branding') }}</h2>
         <x-field name="app__name" :label="__('Name der Plattform')" :value="$s('app.name')" required />
+        <x-field name="company__name" :label="__('Absendername der Umfragen')" :value="$s('company.name')" :hint="__('Ersetzt {firma} in Einladungen. Leer: Name der Plattform.')" />
+        <x-field name="company__reply_to" type="email" :label="__('Antwortadresse der Umfragen')" :value="$s('company.reply_to')" />
         <x-field name="app__accent" type="color" :label="__('Akzentfarbe')" :value="$s('app.accent')" class="h-10" />
         <x-field name="logo" type="file" :label="__('Logo')" accept="image/png,image/jpeg,image/gif,image/webp" />
         @if($s('app.logo'))<label class="check mb-4"><input type="checkbox" name="remove_logo" value="1">{{ __('Logo entfernen') }}</label>@endif

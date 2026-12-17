@@ -9,7 +9,7 @@ Lizenz: [AGPL-3.0](LICENSE).
 - Einladungen per Mail (von Hand oder per API) und öffentlicher Link
 - Auswertung mit Excel- und CSV-Export, Alarm bei schlechten Bewertungen, wahlweise anonym
 - API mit Zugriffstoken: Umfragen auslösen und Ergebnisse abrufen; signierte Webhooks
-- Mehrere Organisationen mit strikter Datentrennung, Rollen und Rechte je Projekt
+- Mehrere Benutzer: alle arbeiten an denselben Umfragen, Administratoren verwalten die Installation
 - Anmeldung per E-Mail-Link, Passwort oder OpenID Connect (VylarisAuth), Audit-Log
 - Deutsch, Englisch, Französisch, Italienisch; helles und dunkles Design; White Label
 - Web-Installer und Updater, lauffähig auf gewöhnlichem PHP-Hosting

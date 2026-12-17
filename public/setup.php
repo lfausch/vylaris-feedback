@@ -32,7 +32,7 @@ $base = rtrim(str_replace('\\', '/', dirname($_SERVER['SCRIPT_NAME'] ?? '/')), '
 $old = [
     'url' => ($https ? 'https://' : 'http://').($_SERVER['HTTP_HOST'] ?? 'localhost').$base,
     'db_host' => 'localhost', 'db_port' => '3306', 'db_database' => '', 'db_username' => '',
-    'app_name' => 'VylarisFeedback', 'locale' => 'de', 'organization' => '', 'project' => '', 'name' => '', 'email' => '',
+    'app_name' => 'VylarisFeedback', 'locale' => 'de', 'name' => '', 'email' => '',
 ];
 $error = null;
 $done = false;
@@ -44,7 +44,7 @@ if ($ready && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         if (! hash_equals($_SESSION['csrf'], $in['csrf'] ?? '')) {
             throw new RuntimeException('Die Sitzung ist abgelaufen. Bitte lade die Seite neu.');
         }
-        foreach (['url', 'db_host', 'db_database', 'db_username', 'app_name', 'organization', 'name', 'email'] as $field) {
+        foreach (['url', 'db_host', 'db_database', 'db_username', 'app_name', 'name', 'email'] as $field) {
             if (($in[$field] ?? '') === '') {
                 throw new RuntimeException('Bitte fülle alle Pflichtfelder aus.');
             }
@@ -74,7 +74,7 @@ if ($ready && ($_SERVER['REQUEST_METHOD'] ?? '') === 'POST') {
         $app->make(Kernel::class)->bootstrap();
         @set_time_limit(300);
         Installer::install(['email' => $in['email'], 'name' => $in['name'], 'password' => $_POST['password'], 'app_name' => $in['app_name'],
-            'locale' => in_array($in['locale'], ['de', 'en', 'fr', 'it'], true) ? $in['locale'] : 'de', 'organization' => $in['organization'], 'project' => $in['project']], $root);
+            'locale' => in_array($in['locale'], ['de', 'en', 'fr', 'it'], true) ? $in['locale'] : 'de'], $root);
         session_destroy();
         $done = true;
     } catch (Throwable $ex) {
@@ -126,7 +126,7 @@ ul{list-style:none;padding:0;columns:2;margin:0}.ok{color:#16a34a}.no{color:#dc2
 <?php $input('name', 'Name'); $input('email', 'E-Mail-Adresse', 'email'); $input('password', 'Passwort (mindestens 10 Zeichen)', 'password'); ?>
 </section>
 <section><h2>4. Grundkonfiguration</h2>
-<?php $input('url', 'Adresse der Anwendung', 'url'); $input('app_name', 'Name der Plattform'); $input('organization', 'Erste Organisation'); $input('project', 'Erstes Projekt (optional)', 'text', false); ?>
+<?php $input('url', 'Adresse der Anwendung', 'url'); $input('app_name', 'Name (erscheint als Absender der Umfragen)'); ?>
 <label>Sprache<select name="locale"><?php foreach (['de' => 'Deutsch', 'en' => 'English', 'fr' => 'Français', 'it' => 'Italiano'] as $k => $v) { echo '<option value="'.$k.'"'.($old['locale'] === $k ? ' selected' : '').'>'.$v.'</option>'; } ?></select></label>
 <button type="submit">Installation starten</button>
 </section>

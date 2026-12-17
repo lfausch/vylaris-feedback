@@ -11,6 +11,18 @@ kopiert die neue Version, führt die Migrationen aus und stellt bei einem Fehler
 Manuell: Archiv über die Installation entpacken (`.env` und `storage` behalten), danach auf der Update-Seite
 «Datenbank aktualisieren» wählen oder `php artisan migrate --force` ausführen.
 
+## Auf 3.0
+
+3.0 kennt keine Organisationen und Projekte mehr. **Vorher die Datenbank sichern, der Schritt lässt sich nicht rückgängig machen.**
+
+- Umfragen, Antworten, Einladungen, Abmeldungen und API-Token bleiben.
+- Jeder aktive Benutzer sieht und bearbeitet alle Umfragen, auch wer vorher nur Ergebnisse ansehen durfte.
+- Konten ohne bisherigen Zugriff auf Umfragen werden gesperrt. Entsperren unter Verwaltung → Benutzer.
+- Administratoren sind die bisherigen Superadministratoren.
+- Absendername, Antwortadresse, Logo, Farbe und Sprache werden aus dem ersten Projekt mit Umfragen in die Konfiguration übernommen.
+- Die API-Adresse ändert sich von `/api/v1/projects/{projekt}/surveys` zu `/api/v1/surveys`. Anbindungen anpassen.
+- Webhooks liefern kein Feld `project` mehr. Gab es mehrere Projekte, werden sie deaktiviert.
+
 ## Von 1.x auf 2.0
 
 2.0 enthält nur noch die Umfragen. **Feedback, Roadmap, Changelog, Anhänge, Widgets und GitHub-Anbindung werden beim Update

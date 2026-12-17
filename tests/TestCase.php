@@ -2,10 +2,7 @@
 
 namespace Tests;
 
-use App\Models\Organization;
-use App\Models\Project;
 use App\Models\User;
-use App\Services\Projects;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use Illuminate\Foundation\Testing\TestCase as BaseTestCase;
@@ -33,18 +30,8 @@ abstract class TestCase extends BaseTestCase
         return $user;
     }
 
-    protected function project(string $visibility = 'public', array $settings = [], ?Organization $organization = null): Project
+    protected function admin(): User
     {
-        $organization ??= Organization::create(['name' => 'Org '.Str::random(5), 'slug' => strtolower(Str::random(8))]);
-
-        return Projects::create($organization, ['name' => 'P '.Str::random(5), 'slug' => strtolower(Str::random(8)), 'visibility' => $visibility, 'settings' => $settings]);
-    }
-
-    protected function member(Project $project, string $role = 'admin'): User
-    {
-        $user = $this->user();
-        $project->members()->create(['user_id' => $user->id, 'role' => $role]);
-
-        return $user;
+        return $this->user(['is_superadmin' => true]);
     }
 }

@@ -1,5 +1,16 @@
 # Änderungen
 
+## 3.0.0
+
+**Achtung: Organisationen und Projekte entfallen. Vor dem Update die Datenbank sichern.** Details in [docs/UPDATE.md](docs/UPDATE.md).
+
+- Es gibt nur noch Benutzer und Umfragen. Jeder Benutzer verwaltet alle Umfragen; Administratoren zusätzlich die Installation.
+- Benutzer werden unter Verwaltung → Benutzer angelegt.
+- Absendername, Antwortadresse, Logo und Farbe stehen in der Konfiguration.
+- API-Adresse neu `/api/v1/surveys`.
+- Konten ohne bisherigen Zugriff auf Umfragen werden beim Update gesperrt.
+- Die Anmeldung über VylarisAuth legt keine Konten mehr an.
+
 ## 2.1.0
 
 - Einladungen gehen sofort beim Verschicken raus, auch ohne Cronjob; Fehler des Mailservers werden angezeigt. Noch nicht verschickte Einladungen aus früheren Versionen werden nicht automatisch nachgesendet.

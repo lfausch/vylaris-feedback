@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Middleware\Prepare;
+use App\Http\Controllers\Controller;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\Audit;
@@ -18,7 +19,7 @@ use Illuminate\Validation\Rule;
 use Throwable;
 
 /** Nur für Superadmins (Route geschützt durch can:superadmin). */
-class SystemController extends AdminController
+class SystemController extends Controller
 {
     public function status()
     {
@@ -43,10 +44,28 @@ class SystemController extends AdminController
         return view('admin.system.users', ['users' => User::when($q, fn ($x) => $x->where(fn ($w) => $w->where('name', 'like', "%{$q}%")->orWhere('email', 'like', "%{$q}%")))->orderBy('name')->paginate(40)->withQueryString(), 'q' => $q]);
     }
 
+    public function storeUser(Request $request)
+    {
+        $data = $request->validate(['name' => 'required|string|max:100', 'email' => 'required|email|max:190|unique:users,email']);
+        $user = User::create(['name' => $data['name'], 'email' => strtolower($data['email'])]);
+        $user->forceFill(['is_superadmin' => $request->boolean('admin')])->save();
+        Audit::log('user.created', $user->name);
+        try {
+            $text = __('Für dich wurde ein Konto bei :app angelegt. Melde dich hier mit dieser E-Mail-Adresse an:', ['app' => Settings::get('app.name')])."\n".route('login');
+            Mail::raw($text, fn ($m) => $m->to($user->email)->subject(__('Dein Konto bei :app', ['app' => Settings::get('app.name')])));
+        } catch (Throwable $e) {
+            report($e);
+
+            return back()->withErrors(['send' => __('Das Konto ist angelegt, die E-Mail konnte aber nicht verschickt werden.')]);
+        }
+
+        return back()->with('status', __('Konto angelegt. :email wurde benachrichtigt.', ['email' => $user->email]));
+    }
+
     public function userAction(Request $request, User $user, string $action)
     {
         if ($action === 'export') {
-            Audit::log('user.exported', null, $user->name);
+            Audit::log('user.exported', $user->name);
 
             return response()->json(PersonalData::export($user), 200, ['Content-Disposition' => 'attachment; filename="user-'.$user->id.'.json"']);
         }
@@ -54,7 +73,7 @@ class SystemController extends AdminController
             return back()->withErrors(['user' => __('Das geht nicht mit dem eigenen Konto.')]);
         }
         abort_if($user->anonymized_at, 422);
-        Audit::log('user.'.$action, null, $action === 'anonymize' ? '#'.$user->id : $user->name);
+        Audit::log('user.'.$action, $action === 'anonymize' ? '#'.$user->id : $user->name);
         match ($action) {
             'block' => $user->forceFill(['blocked_at' => $user->blocked_at ? null : now()])->save(),
             'superadmin' => $user->forceFill(['is_superadmin' => ! $user->is_superadmin])->save(),
@@ -73,7 +92,8 @@ class SystemController extends AdminController
     {
         $rules = [
             'general' => [
-                'app.name' => 'required|string|max:60', 'app.accent' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
+                'app.name' => 'required|string|max:60', 'company.name' => ['nullable', 'string', 'max:120', 'not_regex:/[\r\n]/'], 'company.reply_to' => 'nullable|email|max:190',
+                'app.accent' => ['required', 'regex:/^#[0-9a-fA-F]{6}$/'],
                 'app.default_locale' => ['required', Rule::in(array_keys(Prepare::LOCALES))],
                 'app.imprint_url' => 'nullable|url:http,https', 'app.privacy_url' => 'nullable|url:http,https',
             ],
@@ -128,7 +148,7 @@ class SystemController extends AdminController
 
     public function audit()
     {
-        return view('admin.audit', ['project' => null, 'logs' => AuditLog::with('user', 'project')->orderByDesc('id')->paginate(50)]);
+        return view('admin.audit', ['logs' => AuditLog::with('user')->orderByDesc('id')->paginate(50)]);
     }
 
     public function updates()
@@ -164,7 +184,7 @@ class SystemController extends AdminController
             if (! $release) {
                 return back()->with('status', __('Du verwendest die neuste Version.'));
             }
-            Audit::log('update.started', null, $release['version']);
+            Audit::log('update.started', $release['version']);
             Updater::install($release);
             cache()->forget('update.release');
 

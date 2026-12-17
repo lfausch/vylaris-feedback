@@ -2,7 +2,7 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\Project;
+use App\Http\Controllers\Controller;
 use App\Models\Survey;
 use App\Models\SurveyQuestion;
 use App\Services\Audit;
@@ -15,43 +15,46 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-class SurveyController extends AdminController
+class SurveyController extends Controller
 {
-    private function survey(Project $project, int $id, string $permission = 'surveys.manage'): Survey
+    private function survey(int $id): Survey
     {
-        $this->need($project, $permission);
-
-        return Survey::where('project_id', $project->id)->findOrFail($id)->setRelation('project', $project);
+        return Survey::findOrFail($id);
     }
 
-    public function store(Request $request, Project $project)
+    /** Startseite: alle Umfragen. */
+    public function index()
     {
-        $this->need($project, 'surveys.manage');
+        return view('admin.dashboard', ['surveys' => Survey::withCount(['invitations', 'responses'])->latest('id')->get()]);
+    }
+
+    public function store(Request $request)
+    {
         $data = $request->validate(['title' => 'required|string|max:160']);
-        $survey = Surveys::create($project->id, $data['title'], $request->boolean('template'));
-        Audit::log('survey.created', $project, $survey->title);
+        $survey = Surveys::create($data['title'], $request->boolean('template'));
+        Audit::log('survey.created', $survey->title);
 
-        return redirect()->route('admin.surveys.edit', [$project, $survey->id]);
+        return redirect()->route('admin.surveys.edit', $survey->id);
     }
 
-    public function edit(Project $project, int $survey)
+    public function edit(int $survey)
     {
-        return view('admin.surveys.edit', ['project' => $project, 'survey' => $this->survey($project, $survey)->load('questions')]);
+        return view('admin.surveys.edit', ['survey' => $this->survey($survey)->load('questions')]);
     }
 
     /** Ansicht für Ausfüllende, ohne etwas zu speichern. */
-    public function preview(Project $project, int $survey)
+    public function preview(int $survey)
     {
-        $survey = $this->survey($project, $survey)->load('questions', 'project.organization');
-        app()->setLocale($survey->project->locale ?: 'de');
+        $survey = $this->survey($survey)->load('questions');
+        app()->setLocale(Settings::get('app.default_locale'));
 
-        return view('survey.show', ['survey' => $survey, 'project' => $survey->project, 'state' => 'open', 'action' => '', 'preview' => true]);
+        return view('survey.show', ['survey' => $survey, 'state' => 'open', 'action' => '', 'preview' => true]);
     }
 
     /** Speichert nur, was das jeweilige Formular mitschickt. */
-    public function update(Request $request, Project $project, int $survey)
+    public function update(Request $request, int $survey)
     {
-        $survey = $this->survey($project, $survey);
+        $survey = $this->survey($survey);
         $data = $request->validate([
             'title' => 'sometimes|required|string|max:160', 'description' => 'sometimes|nullable|string|max:2000', 'thanks' => 'sometimes|nullable|string|max:1000',
             'mail_subject' => 'sometimes|required|string|max:160', 'mail_body' => 'sometimes|required|string|max:5000',
@@ -65,7 +68,7 @@ class SurveyController extends AdminController
             }
         }
         $survey->update($data);
-        Audit::log('survey.updated', $project, $survey->title);
+        Audit::log('survey.updated', $survey->title);
 
         return $request->expectsJson() ? response()->json(['ok' => true]) : back()->with('status', __('Gespeichert.'));
     }
@@ -82,26 +85,26 @@ class SurveyController extends AdminController
         return true;
     }
 
-    public function status(Request $request, Project $project, int $survey)
+    public function status(Request $request, int $survey)
     {
-        $survey = $this->survey($project, $survey);
+        $survey = $this->survey($survey);
         $status = $request->validate(['status' => 'required|in:draft,active,closed'])['status'];
         if ($status === 'active' && ! $this->activate($survey)) {
             return back()->withErrors(['status' => __('Lege zuerst mindestens eine Frage an.')]);
         }
         $survey->update(['status' => $status]);
-        Audit::log('survey.updated', $project, $survey->title);
+        Audit::log('survey.updated', $survey->title);
 
         return back()->with('status', $status === 'active' ? __('Die Umfrage ist aktiv.') : __('Gespeichert.'));
     }
 
-    public function destroy(Project $project, int $survey)
+    public function destroy(int $survey)
     {
-        $survey = $this->survey($project, $survey);
-        Audit::log('survey.deleted', $project, $survey->title);
+        $survey = $this->survey($survey);
+        Audit::log('survey.deleted', $survey->title);
         $survey->delete();
 
-        return redirect()->route('admin.surveys', $project)->with('status', __('Gelöscht.'));
+        return redirect()->route('admin.dashboard')->with('status', __('Gelöscht.'));
     }
 
     private function question(Request $request, Survey $survey, ?SurveyQuestion $question): array
@@ -131,15 +134,15 @@ class SurveyController extends AdminController
         return $data;
     }
 
-    private function toQuestion(Project $project, Survey $survey, SurveyQuestion $question)
+    private function toQuestion(Survey $survey, SurveyQuestion $question)
     {
-        return redirect()->to(route('admin.surveys.edit', [$project, $survey->id]).'#q'.$question->id);
+        return redirect()->to(route('admin.surveys.edit', $survey->id).'#q'.$question->id);
     }
 
     /** Ein Klick auf einen Fragetyp legt sofort eine ausfüllbare Frage an. */
-    public function storeQuestion(Request $request, Project $project, int $survey)
+    public function storeQuestion(Request $request, int $survey)
     {
-        $survey = $this->survey($project, $survey);
+        $survey = $this->survey($survey);
         abort_if($survey->questions->count() >= 50, 422);
         $type = $request->validate(['type' => ['required', Rule::in(SurveyQuestion::TYPES)]])['type'];
         $question = $survey->questions()->create([
@@ -147,12 +150,12 @@ class SurveyController extends AdminController
             'options' => in_array($type, ['single', 'multi'], true) ? [__('Option 1'), __('Option 2')] : null,
         ]);
 
-        return $this->toQuestion($project, $survey, $question);
+        return $this->toQuestion($survey, $question);
     }
 
-    public function duplicateQuestion(Project $project, int $survey, int $question)
+    public function duplicateQuestion(int $survey, int $question)
     {
-        $survey = $this->survey($project, $survey);
+        $survey = $this->survey($survey);
         abort_if($survey->questions->count() >= 50, 422);
         $source = $survey->questions()->findOrFail($question);
         $survey->questions()->where('position', '>', $source->position)->increment('position');
@@ -160,21 +163,21 @@ class SurveyController extends AdminController
         $copy->position = $source->position + 1;
         $copy->save();
 
-        return $this->toQuestion($project, $survey, $copy);
+        return $this->toQuestion($survey, $copy);
     }
 
-    public function updateQuestion(Request $request, Project $project, int $survey, int $question)
+    public function updateQuestion(Request $request, int $survey, int $question)
     {
-        $survey = $this->survey($project, $survey);
+        $survey = $this->survey($survey);
         $question = $survey->questions()->findOrFail($question);
         $question->update($this->question($request, $survey, $question));
 
         return $request->expectsJson() ? response()->json(['ok' => true]) : back()->with('status', __('Gespeichert.'));
     }
 
-    public function moveQuestion(Request $request, Project $project, int $survey, int $question)
+    public function moveQuestion(Request $request, int $survey, int $question)
     {
-        $survey = $this->survey($project, $survey);
+        $survey = $this->survey($survey);
         $list = $survey->questions->values();
         $index = $list->search(fn ($q) => $q->id === $question);
         abort_if($index === false, 404);
@@ -191,9 +194,9 @@ class SurveyController extends AdminController
         return back();
     }
 
-    public function destroyQuestion(Project $project, int $survey, int $question)
+    public function destroyQuestion(int $survey, int $question)
     {
-        $survey = $this->survey($project, $survey);
+        $survey = $this->survey($survey);
         $survey->questions()->findOrFail($question)->delete();
         $this->dropInvalidConditions($survey);
 
@@ -211,21 +214,21 @@ class SurveyController extends AdminController
         }
     }
 
-    public function invitations(Project $project, int $survey)
+    public function invitations(int $survey)
     {
-        $survey = $this->survey($project, $survey)->load('project.organization');
+        $survey = $this->survey($survey);
         $last = Cache::get('cron.last');
 
         return view('admin.surveys.invitations', [
-            'project' => $project, 'survey' => $survey, 'invitations' => $survey->invitations()->latest('id')->paginate(50),
+            'survey' => $survey, 'invitations' => $survey->invitations()->latest('id')->paginate(50),
             'smtp' => (bool) Settings::get('mail.host'),
             'cronOk' => $last && Carbon::parse($last)->gt(now()->subMinutes(5)),
         ]);
     }
 
-    public function invite(Request $request, Project $project, int $survey)
+    public function invite(Request $request, int $survey)
     {
-        $survey = $this->survey($project, $survey);
+        $survey = $this->survey($survey);
         $data = $request->validate(['recipients' => 'required|string|max:20000', 'send_at' => 'nullable|date', 'reference' => 'nullable|string|max:120']);
         if (! $survey->isActive() && ! ($request->boolean('activate') && $this->activate($survey))) {
             return back()->withInput()->withErrors(['recipients' => __('Die Umfrage muss aktiv sein, bevor Einladungen verschickt werden können.')]);
@@ -248,7 +251,7 @@ class SurveyController extends AdminController
                 $created[] = $result;
             }
         }
-        Audit::log('survey.invited', $project, $survey->title, ['count' => count($created)]);
+        Audit::log('survey.invited', $survey->title, ['count' => count($created)]);
 
         $messages = $errors = [];
         if ($sendAt) {
@@ -279,9 +282,9 @@ class SurveyController extends AdminController
         return $errors ? $back->withErrors(['send' => array_map(fn ($e) => __('Versand fehlgeschlagen').' – '.$e, $errors)]) : $back;
     }
 
-    public function resend(Project $project, int $survey, int $invitation)
+    public function resend(int $survey, int $invitation)
     {
-        $survey = $this->survey($project, $survey);
+        $survey = $this->survey($survey);
         $invitation = $survey->invitations()->whereNull('responded_at')->findOrFail($invitation);
         $invitation->forceFill(['sent_at' => null, 'failed_at' => null, 'claimed_at' => null, 'attempts' => 0, 'send_at' => null])->save();
         if (! $survey->isActive()) {
@@ -293,11 +296,11 @@ class SurveyController extends AdminController
             : back()->withErrors(['send' => __('Versand fehlgeschlagen').' – '.$invitation->fresh()->send_error]);
     }
 
-    public function testMail(Project $project, int $survey)
+    public function testMail(int $survey)
     {
-        $survey = $this->survey($project, $survey)->load('project.organization');
+        $survey = $this->survey($survey);
         $user = auth()->user();
-        $link = route('admin.surveys.preview', [$project, $survey->id]);
+        $link = route('admin.surveys.preview', $survey->id);
         try {
             Surveys::mail($survey, $user->email, $user->name, $link, $link, '[Test] ');
         } catch (\Throwable $e) {
@@ -309,19 +312,19 @@ class SurveyController extends AdminController
         return back()->with('status', __('Testmail an :email verschickt.', ['email' => $user->email]));
     }
 
-    public function destroyInvitation(Project $project, int $survey, int $invitation)
+    public function destroyInvitation(int $survey, int $invitation)
     {
-        $this->survey($project, $survey)->invitations()->findOrFail($invitation)->delete();
+        $this->survey($survey)->invitations()->findOrFail($invitation)->delete();
 
         return back()->with('status', __('Gelöscht.'));
     }
 
-    public function results(Project $project, int $survey)
+    public function results(int $survey)
     {
-        $survey = $this->survey($project, $survey, 'surveys.results')->load('questions');
+        $survey = $this->survey($survey)->load('questions');
 
         return view('admin.surveys.results', [
-            'project' => $project, 'survey' => $survey, 'summary' => Surveys::summary($survey),
+            'survey' => $survey, 'summary' => Surveys::summary($survey),
             'responses' => $survey->responses()->with('invitation')->latest('id')->paginate(25),
             'stats' => [
                 'sent' => $survey->invitations()->whereNotNull('sent_at')->count(), 'replied' => $survey->invitations()->whereNotNull('responded_at')->count(),
@@ -330,12 +333,12 @@ class SurveyController extends AdminController
         ]);
     }
 
-    public function export(Project $project, int $survey, string $format)
+    public function export(int $survey, string $format)
     {
-        $survey = $this->survey($project, $survey, 'surveys.results')->load('questions');
+        $survey = $this->survey($survey)->load('questions');
         $rows = Surveys::table($survey);
         $body = $format === 'xlsx' ? Spreadsheet::xlsx($rows) : Spreadsheet::csv($rows);
-        Audit::log('survey.exported', $project, $survey->title);
+        Audit::log('survey.exported', $survey->title);
 
         return response($body, 200, [
             'Content-Type' => $format === 'xlsx' ? 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' : 'text/csv; charset=UTF-8',
@@ -343,9 +346,9 @@ class SurveyController extends AdminController
         ]);
     }
 
-    public function destroyResponse(Project $project, int $survey, int $response)
+    public function destroyResponse(int $survey, int $response)
     {
-        $this->survey($project, $survey)->responses()->findOrFail($response)->delete();
+        $this->survey($survey)->responses()->findOrFail($response)->delete();
 
         return back()->with('status', __('Gelöscht.'));
     }

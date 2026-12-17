@@ -17,8 +17,6 @@ class PersonalData
     {
         return [
             'account' => $user->only('name', 'username', 'email', 'locale', 'email_verified_at', 'created_at'),
-            'organizations' => $user->organizationMemberships()->with('organization:id,name')->get()->map(fn ($m) => ['name' => $m->organization->name, 'role' => $m->role]),
-            'projects' => $user->projectMemberships()->with('project:id,name')->get()->map(fn ($m) => ['name' => $m->project->name, 'role' => $m->role]),
         ];
     }
 
@@ -28,8 +26,6 @@ class PersonalData
         DB::transaction(function () use ($user) {
             LoginToken::where('email', $user->email)->delete();
             ApiToken::where('user_id', $user->id)->delete();
-            $user->organizationMemberships()->delete();
-            $user->projectMemberships()->delete();
             AuditLog::where('user_id', $user->id)->update(['meta' => null]);
             DB::table('sessions')->where('user_id', $user->id)->delete();
             if ($user->avatar_path) {

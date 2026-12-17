@@ -1,12 +1,10 @@
 <?php
 
 use App\Http\Middleware\Prepare;
-use App\Http\Middleware\ProjectAccess;
 use Illuminate\Foundation\Application;
 use Illuminate\Foundation\Configuration\Exceptions;
 use Illuminate\Foundation\Configuration\Middleware;
 use Illuminate\Http\Request;
-use Illuminate\Routing\Middleware\SubstituteBindings;
 
 return Application::configure(basePath: dirname(__DIR__))
     ->withRouting(
@@ -18,8 +16,6 @@ return Application::configure(basePath: dirname(__DIR__))
     ->withMiddleware(function (Middleware $middleware): void {
         $middleware->web(append: [Prepare::class]);
         $middleware->api(append: [Prepare::class]);
-        $middleware->alias(['project' => ProjectAccess::class]);
-        $middleware->appendToPriorityList(SubstituteBindings::class, ProjectAccess::class);
         $middleware->redirectGuestsTo(fn () => route('login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {

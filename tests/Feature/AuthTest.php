@@ -67,9 +67,12 @@ class AuthTest extends TestCase
         ]);
     }
 
-    public function test_oidc_login(): void
+    public function test_oidc_login_needs_an_existing_account(): void
     {
         $this->oidc();
+        $this->withSession(['oidc' => ['state' => 's1', 'nonce' => 'n1', 'verifier' => 'v']])->get('/auth/oidc/callback?code=c&state=s1')->assertRedirect('/login');
+        $this->assertDatabaseCount('users', 0);
+        $this->user(['email' => 'sso@example.test']);
         $this->withSession(['oidc' => ['state' => 's1', 'nonce' => 'n1', 'verifier' => 'v']])->get('/auth/oidc/callback?code=c&state=s1')->assertRedirect('/');
         $this->assertSame('sso@example.test', auth()->user()->email);
     }

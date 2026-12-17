@@ -1,7 +1,7 @@
-<x-admin :title="$survey->title" :project="$project">
+<x-admin :title="$survey->title">
     @include('admin.surveys.tabs')
 
-    <form method="post" action="{{ route('admin.surveys.update', [$project, $survey->id]) }}" class="card pad mb-4" data-autosave data-saved="{{ __('Gespeichert') }}">
+    <form method="post" action="{{ route('admin.surveys.update', $survey->id) }}" class="card pad mb-4" data-autosave data-saved="{{ __('Gespeichert') }}">
         @csrf @method('put')
         <label class="field block"><span class="label">{{ __('Titel') }}</span><input class="input text-lg font-semibold" name="title" value="{{ $survey->title }}" maxlength="160" required></label>
         <label class="block"><span class="label">{{ __('Einleitung') }}</span><textarea class="input" name="description" rows="2" maxlength="2000">{{ $survey->description }}</textarea></label>
@@ -12,7 +12,7 @@
         @include('admin.surveys.question', ['q' => $q, 'number' => $loop->iteration, 'first' => $loop->first, 'last' => $loop->last])
     @endforeach
 
-    <form method="post" action="{{ route('admin.surveys.questions.store', [$project, $survey->id]) }}" class="mb-6 rounded-2xl border border-dashed border-line p-4">
+    <form method="post" action="{{ route('admin.surveys.questions.store', $survey->id) }}" class="mb-6 rounded-2xl border border-dashed border-line p-4">
         @csrf
         <p class="h2 mb-3">{{ __('Frage hinzufügen') }}</p>
         <div class="flex flex-wrap gap-2">
@@ -24,7 +24,7 @@
 
     <details class="card pad mb-4" @if($errors->any()) open @endif>
         <summary class="cursor-pointer font-semibold">{{ __('Optionen: Dankestext, Anonymität, öffentlicher Link, Alarm') }}</summary>
-        <form method="post" action="{{ route('admin.surveys.update', [$project, $survey->id]) }}" class="mt-4" data-autosave data-saved="{{ __('Gespeichert') }}">
+        <form method="post" action="{{ route('admin.surveys.update', $survey->id) }}" class="mt-4" data-autosave data-saved="{{ __('Gespeichert') }}">
             @csrf @method('put')
             <label class="field block"><span class="label">{{ __('Dankestext') }}</span><textarea class="input" name="thanks" rows="2" maxlength="1000">{{ $survey->thanks }}</textarea></label>
             <input type="hidden" name="anonymous" value="0">
@@ -41,9 +41,9 @@
     </details>
 
     <div class="flex flex-wrap items-center justify-between gap-3">
-        <form method="post" action="{{ route('admin.surveys.destroy', [$project, $survey->id]) }}" data-confirm="{{ __('Umfrage mit allen Antworten und Einladungen löschen?') }}">
+        <form method="post" action="{{ route('admin.surveys.destroy', $survey->id) }}" data-confirm="{{ __('Umfrage mit allen Antworten und Einladungen löschen?') }}">
             @csrf @method('delete')<button class="btn btn-danger">{{ __('Umfrage löschen') }}</button>
         </form>
-        <a class="btn btn-primary" href="{{ route('admin.surveys.invitations', [$project, $survey->id]) }}">{{ __('Weiter zum Versenden') }}<i class="bx bx-right-arrow-alt"></i></a>
+        <a class="btn btn-primary" href="{{ route('admin.surveys.invitations', $survey->id) }}">{{ __('Weiter zum Versenden') }}<i class="bx bx-right-arrow-alt"></i></a>
     </div>
 </x-admin>

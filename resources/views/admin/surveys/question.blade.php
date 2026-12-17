@@ -5,7 +5,7 @@
     $icons = ['up' => ['bx-up-arrow-alt', __('Nach oben'), $first], 'down' => ['bx-down-arrow-alt', __('Nach unten'), $last]];
 @endphp
 <section class="card pad mb-4 scroll-mt-4" id="q{{ $q->id }}">
-    <form method="post" action="{{ route('admin.surveys.questions.update', [$project, $survey->id, $q->id]) }}" data-autosave data-saved="{{ __('Gespeichert') }}" data-question-editor>
+    <form method="post" action="{{ route('admin.surveys.questions.update', [$survey->id, $q->id]) }}" data-autosave data-saved="{{ __('Gespeichert') }}" data-question-editor>
         @csrf @method('put')
         <div class="flex flex-wrap gap-2">
             <span class="pt-2 text-sm font-bold text-muted">{{ $number }}.</span>
@@ -51,9 +51,9 @@
     </form>
     <div class="mt-2 flex justify-end gap-2">
         @foreach($icons as $direction => [$icon, $label, $disabled])
-            <form method="post" action="{{ route('admin.surveys.questions.move', [$project, $survey->id, $q->id]) }}">@csrf<input type="hidden" name="direction" value="{{ $direction }}"><button class="btn btn-sm" aria-label="{{ $label }}" title="{{ $label }}" @disabled($disabled)><i class="bx {{ $icon }}"></i></button></form>
+            <form method="post" action="{{ route('admin.surveys.questions.move', [$survey->id, $q->id]) }}">@csrf<input type="hidden" name="direction" value="{{ $direction }}"><button class="btn btn-sm" aria-label="{{ $label }}" title="{{ $label }}" @disabled($disabled)><i class="bx {{ $icon }}"></i></button></form>
         @endforeach
-        <form method="post" action="{{ route('admin.surveys.questions.duplicate', [$project, $survey->id, $q->id]) }}">@csrf<button class="btn btn-sm" aria-label="{{ __('Duplizieren') }}" title="{{ __('Duplizieren') }}"><i class="bx bx-copy"></i></button></form>
-        <form method="post" action="{{ route('admin.surveys.questions.destroy', [$project, $survey->id, $q->id]) }}" data-confirm="{{ __('Frage löschen?') }}">@csrf @method('delete')<button class="btn btn-sm btn-danger" aria-label="{{ __('Löschen') }}" title="{{ __('Löschen') }}"><i class="bx bx-trash"></i></button></form>
+        <form method="post" action="{{ route('admin.surveys.questions.duplicate', [$survey->id, $q->id]) }}">@csrf<button class="btn btn-sm" aria-label="{{ __('Duplizieren') }}" title="{{ __('Duplizieren') }}"><i class="bx bx-copy"></i></button></form>
+        <form method="post" action="{{ route('admin.surveys.questions.destroy', [$survey->id, $q->id]) }}" data-confirm="{{ __('Frage löschen?') }}">@csrf @method('delete')<button class="btn btn-sm btn-danger" aria-label="{{ __('Löschen') }}" title="{{ __('Löschen') }}"><i class="bx bx-trash"></i></button></form>
     </div>
 </section>

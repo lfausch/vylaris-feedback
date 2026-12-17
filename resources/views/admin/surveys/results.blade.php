@@ -1,4 +1,4 @@
-<x-admin :title="$survey->title" :project="$project">
+<x-admin :title="$survey->title">
     @include('admin.surveys.tabs')
     @php
         $stars = collect($summary)->first(fn ($r) => $r['question']->type === 'stars' && $r['average'] !== null);
@@ -11,8 +11,8 @@
         <x-stat :label="__('Schlechte Bewertungen')" :value="$stats['low']" icon="bx-error" />
     </div>
     <div class="mb-4 flex justify-end gap-2">
-        <a class="btn btn-sm" href="{{ route('admin.surveys.export', [$project, $survey->id, 'xlsx']) }}"><i class="bx bx-download"></i>Excel</a>
-        <a class="btn btn-sm" href="{{ route('admin.surveys.export', [$project, $survey->id, 'csv']) }}"><i class="bx bx-download"></i>CSV</a>
+        <a class="btn btn-sm" href="{{ route('admin.surveys.export', [$survey->id, 'xlsx']) }}"><i class="bx bx-download"></i>Excel</a>
+        <a class="btn btn-sm" href="{{ route('admin.surveys.export', [$survey->id, 'csv']) }}"><i class="bx bx-download"></i>CSV</a>
     </div>
     @foreach($summary as $row)
         @php
@@ -57,7 +57,7 @@
             <dl class="mt-3 text-sm">
                 @foreach($survey->questions as $q)@if(isset($r->answers[$q->id]))<dt class="font-semibold">{{ $q->label }}</dt><dd class="mb-2 whitespace-pre-line">{{ \App\Services\Surveys::display($q, $r->answers[$q->id]) }}</dd>@endif @endforeach
             </dl>
-            @if(\App\Support\Access::can(auth()->user(), $project, 'surveys.manage'))<form method="post" action="{{ route('admin.surveys.responses.destroy', [$project, $survey->id, $r->id]) }}" data-confirm="{{ __('Antwort löschen?') }}">@csrf @method('delete')<button class="btn btn-sm btn-danger">{{ __('Löschen') }}</button></form>@endif
+            <form method="post" action="{{ route('admin.surveys.responses.destroy', [$survey->id, $r->id]) }}" data-confirm="{{ __('Antwort löschen?') }}">@csrf @method('delete')<button class="btn btn-sm btn-danger">{{ __('Löschen') }}</button></form>
         </details>
     @empty
         <div class="empty"><i class="bx bx-poll"></i>{{ __('Noch keine Antworten.') }}</div>

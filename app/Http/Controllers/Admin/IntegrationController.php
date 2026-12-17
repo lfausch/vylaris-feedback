@@ -2,7 +2,9 @@
 
 namespace App\Http\Controllers\Admin;
 
-use App\Models\Project;
+use App\Http\Controllers\Controller;
+use App\Models\ApiToken;
+use App\Models\Webhook;
 use App\Services\Audit;
 use App\Services\Webhooks;
 use App\Support\SafeUrl;
@@ -11,17 +13,14 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Str;
 use Illuminate\Validation\Rule;
 
-class IntegrationController extends AdminController
+class IntegrationController extends Controller
 {
-    public function index(Project $project)
+    public function index()
     {
-        $this->need($project, 'integrations.manage');
-
         return view('admin.integrations', [
-            'project' => $project,
-            'webhooks' => $project->webhooks()->with(['deliveries' => fn ($q) => $q->orderByDesc('id')->limit(100)])->get(),
+            'webhooks' => Webhook::with(['deliveries' => fn ($q) => $q->orderByDesc('id')->limit(100)])->get(),
             'events' => Webhooks::EVENTS,
-            'tokens' => $project->apiTokens()->with('user')->latest()->get(),
+            'tokens' => ApiToken::with('user')->latest()->get(),
         ]);
     }
 
@@ -40,32 +39,29 @@ class IntegrationController extends AdminController
         return $data;
     }
 
-    public function storeWebhook(Request $request, Project $project)
+    public function storeWebhook(Request $request)
     {
-        $this->need($project, 'integrations.manage');
         $secret = 'whsec_'.Str::random(32);
-        $project->webhooks()->create($this->webhookData($request) + ['secret' => $secret]);
-        Audit::log('webhook.created', $project, parse_url($request->input('url'), PHP_URL_HOST));
+        Webhook::create($this->webhookData($request) + ['secret' => $secret]);
+        Audit::log('webhook.created', parse_url($request->input('url'), PHP_URL_HOST));
 
         return back()->with('secret', $secret);
     }
 
-    public function updateWebhook(Request $request, Project $project, int $webhook)
+    public function updateWebhook(Request $request, int $webhook)
     {
-        $this->need($project, 'integrations.manage');
-        $project->webhooks()->findOrFail($webhook)->update($this->webhookData($request));
-        Audit::log('webhook.updated', $project);
+        Webhook::findOrFail($webhook)->update($this->webhookData($request));
+        Audit::log('webhook.updated');
 
         return back()->with('status', __('Gespeichert.'));
     }
 
-    public function testWebhook(Project $project, int $webhook)
+    public function testWebhook(int $webhook)
     {
-        $this->need($project, 'integrations.manage');
-        $hook = $project->webhooks()->findOrFail($webhook);
+        $hook = Webhook::findOrFail($webhook);
         $delivery = $hook->deliveries()->create([
             'uuid' => (string) Str::uuid(), 'event' => 'ping', 'next_attempt_at' => now(),
-            'payload' => json_encode(['event' => 'ping', 'project' => $project->slug, 'created_at' => now()->toIso8601String()]),
+            'payload' => json_encode(['event' => 'ping', 'created_at' => now()->toIso8601String()]),
         ]);
         Webhooks::deliver($delivery);
         $delivery->refresh();
@@ -74,33 +70,29 @@ class IntegrationController extends AdminController
             : back()->withErrors(['webhook' => __('Test fehlgeschlagen: :info', ['info' => $delivery->response_code ?: $delivery->response])]);
     }
 
-    public function destroyWebhook(Project $project, int $webhook)
+    public function destroyWebhook(int $webhook)
     {
-        $this->need($project, 'integrations.manage');
-        $project->webhooks()->findOrFail($webhook)->delete();
-        Audit::log('webhook.deleted', $project);
+        Webhook::findOrFail($webhook)->delete();
+        Audit::log('webhook.deleted');
 
         return back()->with('status', __('Gelöscht.'));
     }
 
-    public function storeToken(Request $request, Project $project)
+    public function storeToken(Request $request)
     {
-        $this->need($project, 'integrations.manage');
         $name = $request->validate(['name' => 'required|string|max:80'])['name'];
         $plain = 'vf_'.Str::random(40);
-        $project->apiTokens()->create(['name' => $name, 'user_id' => $request->user()->id, 'token_hash' => hash('sha256', $plain), 'can_write' => $request->boolean('can_write')]);
-        Audit::log('token.created', $project, $name);
+        ApiToken::create(['name' => $name, 'user_id' => $request->user()->id, 'token_hash' => hash('sha256', $plain), 'can_write' => $request->boolean('can_write')]);
+        Audit::log('token.created', $name);
 
         return back()->with('secret', $plain);
     }
 
-    public function destroyToken(Project $project, int $token)
+    public function destroyToken(int $token)
     {
-        $this->need($project, 'integrations.manage');
-        $project->apiTokens()->findOrFail($token)->delete();
-        Audit::log('token.deleted', $project);
+        ApiToken::findOrFail($token)->delete();
+        Audit::log('token.deleted');
 
         return back()->with('status', __('Gelöscht.'));
     }
-
 }

@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Support\Settings;
 use Illuminate\Database\Eloquent\Model;
 
 class Survey extends Model
@@ -11,11 +12,6 @@ class Survey extends Model
     protected function casts(): array
     {
         return ['anonymous' => 'boolean', 'public_link' => 'boolean'];
-    }
-
-    public function project()
-    {
-        return $this->belongsTo(Project::class);
     }
 
     public function questions()
@@ -38,11 +34,9 @@ class Survey extends Model
         return $this->status === 'active';
     }
 
-    /** Firmenname in Mail und Formular. */
+    /** Absendername in Mail und Formular. */
     public function company(): string
     {
-        $organization = $this->project->organization;
-
-        return $organization->survey_sender_name ?: $organization->name;
+        return Settings::get('company.name') ?: Settings::get('app.name');
     }
 }

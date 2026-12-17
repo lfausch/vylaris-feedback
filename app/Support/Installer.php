@@ -2,9 +2,7 @@
 
 namespace App\Support;
 
-use App\Models\Organization;
 use App\Models\User;
-use App\Services\Projects;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Str;
 use PDO;
@@ -72,11 +70,6 @@ class Installer
         Settings::set('app.default_locale', $data['locale']);
         Settings::set('cron.token', Str::random(40));
         app()->setLocale($data['locale']);
-        $org = Organization::firstOrCreate(['slug' => Str::slug($data['organization']) ?: 'organisation'], ['name' => $data['organization']]);
-        $org->members()->firstOrCreate(['user_id' => $user->id], ['role' => 'admin']);
-        if (! empty($data['project']) && ! $org->projects()->exists()) {
-            Projects::create($org, ['name' => $data['project'], 'slug' => Str::slug($data['project']) ?: 'projekt', 'locale' => $data['locale']]);
-        }
         file_put_contents("$root/storage/installed.lock", date('c')."\n");
 
         return $user;

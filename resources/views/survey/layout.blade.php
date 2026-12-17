@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="{{ app()->getLocale() }}" style="--accent: {{ $project->accent }}">
+<html lang="{{ app()->getLocale() }}" style="--accent: {{ \App\Support\Settings::get('app.accent') }}">
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -11,7 +11,7 @@
 <body class="min-h-screen font-sans">
 <main class="mx-auto max-w-2xl px-4 py-8">
     <header class="mb-5 border-t-4 border-accent pt-4">
-        @if($logo = $project->logo_path)<img src="{{ route('media', $logo) }}" alt="" class="mb-3 size-12 rounded-xl object-cover">@endif
+        @if($logo = \App\Support\Settings::get('app.logo'))<img src="{{ route('media', $logo) }}" alt="" class="mb-3 size-12 rounded-xl object-cover">@endif
         <p class="muted text-sm font-semibold">{{ $survey->company() }}</p>
         <h1 class="h1">{{ $survey->title }}</h1>
     </header>

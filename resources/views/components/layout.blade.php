@@ -30,7 +30,7 @@
                     @if($user)<x-avatar :user="$user" />@else<i class="bx bx-dots-vertical-rounded text-xl"></i>@endif
                 </x-slot:trigger>
                 @if($user)
-                    <a href="{{ route('admin.dashboard') }}"><i class="bx bx-grid-alt"></i>{{ __('Verwaltung') }}</a>
+                    <a href="{{ route('admin.dashboard') }}"><i class="bx bx-grid-alt"></i>{{ __('Umfragen') }}</a>
                     <a href="{{ route('account') }}"><i class="bx bx-user"></i>{{ __('Mein Konto') }}</a>
                 @else
                     <a href="{{ route('login') }}"><i class="bx bx-log-in"></i>{{ __('Anmelden') }}</a>

@@ -3,29 +3,25 @@
 namespace App\Http\Controllers;
 
 use App\Models\ApiToken;
-use App\Models\Project;
 use App\Models\Survey;
 use App\Services\Surveys;
-use App\Support\Access;
 use Illuminate\Http\Request;
 use Illuminate\Support\Carbon;
 
 class ApiController extends Controller
 {
-    /** Prüft Token und Recht des Token-Inhabers; liefert die Umfrage des Projekts. */
-    private function authorizeToken(Request $request, Project $project, string $permission, bool $write = false): void
+    private function authorizeToken(Request $request, bool $write = false): void
     {
         $token = ApiToken::with('user')->where('token_hash', hash('sha256', (string) $request->bearerToken()))->first();
-        abort_unless($token && $request->bearerToken() && $token->project_id === $project->id && Access::manages($token->user, $project), 401, 'Invalid token');
+        abort_unless($token && $request->bearerToken() && ! $token->user->blocked_at, 401, 'Invalid token');
         abort_if($write && ! $token->can_write, 403, 'Read-only token');
-        abort_unless(Access::can($token->user, $project, $permission), 403, 'Missing permission');
         $token->forceFill(['last_used_at' => now()])->save();
         auth()->setUser($token->user);
     }
 
-    private function survey(Project $project, int $id): Survey
+    private function survey(int $id): Survey
     {
-        return Survey::where('project_id', $project->id)->with('questions')->findOrFail($id)->setRelation('project', $project);
+        return Survey::with('questions')->findOrFail($id);
     }
 
     private function present(Survey $s): array
@@ -42,17 +38,17 @@ class ApiController extends Controller
         return min(100, max(1, $request->integer('per_page', 25)));
     }
 
-    public function index(Request $request, Project $project)
+    public function index(Request $request)
     {
-        $this->authorizeToken($request, $project, 'surveys.results');
+        $this->authorizeToken($request);
 
-        return response()->json(['data' => Survey::where('project_id', $project->id)->orderBy('id')->get()->map(fn ($s) => $this->present($s))]);
+        return response()->json(['data' => Survey::orderBy('id')->get()->map(fn ($s) => $this->present($s))]);
     }
 
-    public function show(Request $request, Project $project, int $survey)
+    public function show(Request $request, int $survey)
     {
-        $this->authorizeToken($request, $project, 'surveys.results');
-        $s = $this->survey($project, $survey);
+        $this->authorizeToken($request);
+        $s = $this->survey($survey);
 
         return response()->json(['data' => $this->present($s) + [
             'questions' => $s->questions->map(fn ($q) => ['id' => $q->id, 'type' => $q->type, 'label' => $q->label, 'required' => $q->required, 'options' => $q->options]),
@@ -60,10 +56,10 @@ class ApiController extends Controller
     }
 
     /** Kennzahlen je Frage. */
-    public function results(Request $request, Project $project, int $survey)
+    public function results(Request $request, int $survey)
     {
-        $this->authorizeToken($request, $project, 'surveys.results');
-        $s = $this->survey($project, $survey);
+        $this->authorizeToken($request);
+        $s = $this->survey($survey);
 
         return response()->json(['data' => [
             'id' => $s->id, 'title' => $s->title,
@@ -78,10 +74,10 @@ class ApiController extends Controller
         ]]);
     }
 
-    public function responses(Request $request, Project $project, int $survey)
+    public function responses(Request $request, int $survey)
     {
-        $this->authorizeToken($request, $project, 'surveys.results');
-        $s = $this->survey($project, $survey);
+        $this->authorizeToken($request);
+        $s = $this->survey($survey);
         $filter = $request->validate(['since' => 'nullable|date', 'reference' => 'nullable|string|max:120', 'per_page' => 'nullable|integer']);
         $page = $s->responses()->with('invitation')
             ->when($filter['since'] ?? null, fn ($q, $since) => $q->where('created_at', '>=', Carbon::parse($since)->utc()))
@@ -96,10 +92,10 @@ class ApiController extends Controller
     }
 
     /** Stand der Einladungen, z. B. zu einer Ticketnummer. */
-    public function invitations(Request $request, Project $project, int $survey)
+    public function invitations(Request $request, int $survey)
     {
-        $this->authorizeToken($request, $project, 'surveys.manage');
-        $s = $this->survey($project, $survey);
+        $this->authorizeToken($request);
+        $s = $this->survey($survey);
         $filter = $request->validate(['reference' => 'nullable|string|max:120', 'email' => 'nullable|email', 'per_page' => 'nullable|integer']);
         $page = $s->invitations()
             ->when($filter['reference'] ?? null, fn ($q, $ref) => $q->where('reference', $ref))
@@ -117,10 +113,10 @@ class ApiController extends Controller
     }
 
     /** Umfrage auslösen, z. B. aus Ticketsystem oder CRM. */
-    public function invite(Request $request, Project $project, int $survey)
+    public function invite(Request $request, int $survey)
     {
-        $this->authorizeToken($request, $project, 'surveys.manage', true);
-        $s = $this->survey($project, $survey);
+        $this->authorizeToken($request, true);
+        $s = $this->survey($survey);
         abort_unless($s->isActive(), 409, 'Survey is not active');
         $data = $request->validate([
             'email' => 'required|email|max:190', 'name' => 'nullable|string|max:120', 'reference' => 'nullable|string|max:120',

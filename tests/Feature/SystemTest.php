@@ -31,10 +31,9 @@ class SystemTest extends TestCase
     public function test_installer_creates_admin_and_locks(): void
     {
         $this->assertFalse(Installer::locked($this->tmp));
-        $user = Installer::install(['email' => 'Admin@Example.test', 'name' => 'Admin', 'password' => 'sehr-geheim-123', 'app_name' => 'Test', 'locale' => 'de', 'organization' => 'Firma', 'project' => 'Produkt'], $this->tmp);
+        $user = Installer::install(['email' => 'Admin@Example.test', 'name' => 'Admin', 'password' => 'sehr-geheim-123', 'app_name' => 'Test', 'locale' => 'de'], $this->tmp);
         $this->assertTrue($user->is_superadmin);
         $this->assertTrue(Installer::locked($this->tmp));
-        $this->assertDatabaseHas('projects', ['slug' => 'produkt']);
         $this->assertNotEmpty(Settings::get('cron.token'));
     }
 

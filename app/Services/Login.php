@@ -54,14 +54,15 @@ class Login
         return $row;
     }
 
-    /** Verbraucht den Token und liefert das (ggf. neue) Konto. */
+    /** Verbraucht den Token und liefert das Konto. Neue Konten legt nur die Administration an. */
     public static function complete(LoginToken $row): ?User
     {
         if (! LoginToken::whereKey($row->id)->delete()) {
             return null;
         }
-        $user = User::where('email', $row->email)->first()
-            ?? User::create(['name' => $row->name ?: Str::headline(Str::before($row->email, '@')), 'email' => $row->email, 'locale' => app()->getLocale()]);
+        if (! $user = User::where('email', $row->email)->first()) {
+            return null;
+        }
         if (! $user->email_verified_at) {
             $user->forceFill(['email_verified_at' => now()])->save();
         }

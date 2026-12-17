@@ -18,6 +18,8 @@ class Settings
         'app.imprint_url' => null,
         'app.privacy_url' => null,
         'app.show_vylaris_branding' => '1',
+        'company.name' => null,
+        'company.reply_to' => null,
         'mail.intro' => null,
         'mail.footer' => null,
         'retention.audit_days' => '365',

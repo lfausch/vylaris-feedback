@@ -15,7 +15,7 @@ Eine leere MySQL- oder MariaDB-Datenbank mit eigenem Benutzer anlegen.
 ## 3. Installer
 
 `https://deine-domain/setup.php` aufrufen. Der Installer prüft die Voraussetzungen, schreibt `.env`, legt die Tabellen,
-das Administratorkonto, die erste Organisation und auf Wunsch das erste Projekt an. Danach ist er gesperrt
+und das Administratorkonto an. Danach ist er gesperrt
 (`storage/installed.lock`).
 
 ## 4. Cron

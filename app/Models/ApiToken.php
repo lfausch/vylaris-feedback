@@ -13,11 +13,6 @@ class ApiToken extends Model
         return ['can_write' => 'boolean', 'last_used_at' => 'datetime'];
     }
 
-    public function project()
-    {
-        return $this->belongsTo(Project::class);
-    }
-
     public function user()
     {
         return $this->belongsTo(User::class);

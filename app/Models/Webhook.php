@@ -19,9 +19,4 @@ class Webhook extends Model
     {
         return $this->hasMany(WebhookDelivery::class);
     }
-
-    public function project()
-    {
-        return $this->belongsTo(Project::class);
-    }
 }

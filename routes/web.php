@@ -39,31 +39,33 @@ Route::middleware('auth')->group(function () {
     Route::delete('/account', [C\AccountController::class, 'destroy'])->name('account.destroy');
 });
 
-// Verwaltung
+// Umfragen verwalten: jedes angemeldete Konto
 Route::prefix('admin')->middleware('auth')->name('admin.')->group(function () {
-    Route::get('/', [A\OverviewController::class, 'dashboard'])->name('dashboard');
-    Route::post('/surveys', [A\OverviewController::class, 'quickStore'])->name('quick-survey');
-    Route::get('/organizations', [A\OverviewController::class, 'organizations'])->name('organizations');
-    Route::post('/organizations', [A\OverviewController::class, 'storeOrganization'])->name('organizations.store');
-    Route::get('/organizations/{organization}', [A\OverviewController::class, 'organization'])->name('organization');
-    Route::put('/organizations/{organization}', [A\OverviewController::class, 'updateOrganization'])->name('organization.update');
-    Route::delete('/organizations/{organization}', [A\OverviewController::class, 'destroyOrganization'])->name('organization.destroy');
-    Route::post('/organizations/{organization}/members', [A\OverviewController::class, 'addMember'])->name('organization.members');
-    Route::delete('/organizations/{organization}/members/{member}', [A\OverviewController::class, 'removeMember'])->name('organization.members.destroy');
-    Route::post('/organizations/{organization}/projects', [A\OverviewController::class, 'storeProject'])->name('organization.projects');
+    Route::get('/', [A\SurveyController::class, 'index'])->name('dashboard');
+    Route::post('/surveys', [A\SurveyController::class, 'store'])->name('surveys.store');
+    Route::prefix('surveys/{survey}')->whereNumber(['survey', 'question', 'invitation', 'response'])->name('surveys.')->group(function () {
+        Route::get('/preview', [A\SurveyController::class, 'preview'])->name('preview');
+        Route::post('/status', [A\SurveyController::class, 'status'])->name('status');
+        Route::post('/test-mail', [A\SurveyController::class, 'testMail'])->middleware('throttle:write')->name('test-mail');
+        Route::post('/invitations/{invitation}/resend', [A\SurveyController::class, 'resend'])->name('invitations.resend');
+        Route::post('/questions/{question}/duplicate', [A\SurveyController::class, 'duplicateQuestion'])->name('questions.duplicate');
+        Route::get('/', [A\SurveyController::class, 'edit'])->name('edit');
+        Route::put('/', [A\SurveyController::class, 'update'])->name('update');
+        Route::delete('/', [A\SurveyController::class, 'destroy'])->name('destroy');
+        Route::post('/questions', [A\SurveyController::class, 'storeQuestion'])->name('questions.store');
+        Route::put('/questions/{question}', [A\SurveyController::class, 'updateQuestion'])->name('questions.update');
+        Route::post('/questions/{question}/move', [A\SurveyController::class, 'moveQuestion'])->name('questions.move');
+        Route::delete('/questions/{question}', [A\SurveyController::class, 'destroyQuestion'])->name('questions.destroy');
+        Route::get('/invitations', [A\SurveyController::class, 'invitations'])->name('invitations');
+        Route::post('/invitations', [A\SurveyController::class, 'invite'])->name('invite');
+        Route::delete('/invitations/{invitation}', [A\SurveyController::class, 'destroyInvitation'])->name('invitations.destroy');
+        Route::get('/results', [A\SurveyController::class, 'results'])->name('results');
+        Route::get('/export/{format}', [A\SurveyController::class, 'export'])->whereIn('format', ['csv', 'xlsx'])->name('export');
+        Route::delete('/responses/{response}', [A\SurveyController::class, 'destroyResponse'])->name('responses.destroy');
+    });
 
-    Route::prefix('p/{project}')->middleware('project')->group(function () {
-        Route::get('/', [A\ProjectController::class, 'show'])->name('project');
-        Route::get('/audit', [A\ProjectController::class, 'audit'])->name('audit');
-
-        Route::get('/settings', [A\SettingsController::class, 'general'])->name('settings');
-        Route::put('/settings', [A\SettingsController::class, 'updateGeneral'])->name('settings.update');
-        Route::delete('/settings', [A\SettingsController::class, 'destroy'])->name('settings.destroy');
-        Route::get('/members', [A\SettingsController::class, 'members'])->name('members');
-        Route::post('/members', [A\SettingsController::class, 'addMember'])->name('members.store');
-        Route::delete('/members/{member}', [A\SettingsController::class, 'removeMember'])->name('members.destroy');
-        Route::put('/permissions', [A\SettingsController::class, 'permissions'])->name('permissions.update');
-
+    // Nur für Administratoren
+    Route::middleware('can:superadmin')->group(function () {
         Route::get('/integrations', [A\IntegrationController::class, 'index'])->name('integrations');
         Route::post('/webhooks', [A\IntegrationController::class, 'storeWebhook'])->name('webhooks.store');
         Route::put('/webhooks/{webhook}', [A\IntegrationController::class, 'updateWebhook'])->name('webhooks.update');
@@ -71,34 +73,12 @@ Route::prefix('admin')->middleware('auth')->name('admin.')->group(function () {
         Route::delete('/webhooks/{webhook}', [A\IntegrationController::class, 'destroyWebhook'])->name('webhooks.destroy');
         Route::post('/tokens', [A\IntegrationController::class, 'storeToken'])->name('tokens.store');
         Route::delete('/tokens/{token}', [A\IntegrationController::class, 'destroyToken'])->name('tokens.destroy');
-
-        Route::get('/surveys', [A\OverviewController::class, 'projectSurveys'])->name('surveys');
-        Route::post('/surveys', [A\SurveyController::class, 'store'])->name('surveys.store');
-        Route::prefix('surveys/{survey}')->whereNumber(['survey', 'question', 'invitation', 'response'])->name('surveys.')->group(function () {
-            Route::get('/preview', [A\SurveyController::class, 'preview'])->name('preview');
-            Route::post('/status', [A\SurveyController::class, 'status'])->name('status');
-            Route::post('/test-mail', [A\SurveyController::class, 'testMail'])->middleware('throttle:write')->name('test-mail');
-            Route::post('/invitations/{invitation}/resend', [A\SurveyController::class, 'resend'])->name('invitations.resend');
-            Route::post('/questions/{question}/duplicate', [A\SurveyController::class, 'duplicateQuestion'])->name('questions.duplicate');
-            Route::get('/', [A\SurveyController::class, 'edit'])->name('edit');
-            Route::put('/', [A\SurveyController::class, 'update'])->name('update');
-            Route::delete('/', [A\SurveyController::class, 'destroy'])->name('destroy');
-            Route::post('/questions', [A\SurveyController::class, 'storeQuestion'])->name('questions.store');
-            Route::put('/questions/{question}', [A\SurveyController::class, 'updateQuestion'])->name('questions.update');
-            Route::post('/questions/{question}/move', [A\SurveyController::class, 'moveQuestion'])->name('questions.move');
-            Route::delete('/questions/{question}', [A\SurveyController::class, 'destroyQuestion'])->name('questions.destroy');
-            Route::get('/invitations', [A\SurveyController::class, 'invitations'])->name('invitations');
-            Route::post('/invitations', [A\SurveyController::class, 'invite'])->name('invite');
-            Route::delete('/invitations/{invitation}', [A\SurveyController::class, 'destroyInvitation'])->name('invitations.destroy');
-            Route::get('/results', [A\SurveyController::class, 'results'])->name('results');
-            Route::get('/export/{format}', [A\SurveyController::class, 'export'])->whereIn('format', ['csv', 'xlsx'])->name('export');
-            Route::delete('/responses/{response}', [A\SurveyController::class, 'destroyResponse'])->name('responses.destroy');
-        });
     });
 
     Route::prefix('system')->middleware('can:superadmin')->name('system.')->group(function () {
         Route::get('/', [A\SystemController::class, 'status'])->name('status');
         Route::get('/users', [A\SystemController::class, 'users'])->name('users');
+        Route::post('/users', [A\SystemController::class, 'storeUser'])->name('users.store');
         Route::post('/users/{user}/{action}', [A\SystemController::class, 'userAction'])->whereIn('action', ['block', 'superadmin', 'anonymize', 'export'])->name('users.action');
         Route::get('/settings', [A\SystemController::class, 'settings'])->name('settings');
         Route::put('/settings/{section}', [A\SystemController::class, 'saveSettings'])->whereIn('section', ['general', 'mail', 'oidc', 'privacy'])->name('settings.save');

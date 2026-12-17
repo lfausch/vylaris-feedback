@@ -17,11 +17,11 @@ use Throwable;
 
 class Surveys
 {
-    public static function create(int $projectId, string $title, bool $template): Survey
+    public static function create(string $title, bool $template): Survey
     {
-        return DB::transaction(function () use ($projectId, $title, $template) {
+        return DB::transaction(function () use ($title, $template) {
             $survey = Survey::create([
-                'project_id' => $projectId, 'title' => $title, 'token' => Str::random(32),
+                'title' => $title, 'token' => Str::random(32),
                 'mail_subject' => __('Wie zufrieden waren Sie mit :firma?', ['firma' => '{firma}']),
                 'mail_body' => __("Guten Tag :name\n\nSie hatten kürzlich Kontakt mit :firma. Nehmen Sie sich doch gerne 10 Minuten Zeit, um diese kleine Umfrage zur Kundenzufriedenheit auszufüllen.\n\nVielen Dank!", ['name' => '{name}', 'firma' => '{firma}']),
             ]);
@@ -51,7 +51,7 @@ class Surveys
         if (! filter_var($email, FILTER_VALIDATE_EMAIL) || strlen($email) > 190) {
             return 'invalid';
         }
-        if (DB::table('survey_optouts')->where(['organization_id' => $survey->project->organization_id, 'email_hash' => self::emailHash($email)])->exists()) {
+        if (DB::table('survey_optouts')->where('email_hash', self::emailHash($email))->exists()) {
             return 'optout';
         }
         if ($survey->cooldown_days && $survey->invitations()->where('email', $email)->where('created_at', '>', now()->subDays($survey->cooldown_days))->exists()) {
@@ -67,7 +67,7 @@ class Surveys
     /** Verschickt eine Einladung genau einmal und merkt sich, warum es nicht geklappt hat. */
     public static function deliver(SurveyInvitation $invitation): bool
     {
-        $invitation->loadMissing('survey.project.organization');
+        $invitation->loadMissing('survey');
         if (! $invitation->survey->isActive()) {
             return false;
         }
@@ -79,7 +79,7 @@ class Surveys
             return false;
         }
         $locale = app()->getLocale();
-        app()->setLocale($invitation->survey->project->locale ?: 'de');
+        app()->setLocale(Settings::get('app.default_locale'));
         try {
             self::mail($invitation->survey, $invitation->email, $invitation->name, route('survey.invited', $invitation->token), route('survey.optout', $invitation->token));
             $invitation->forceFill(['sent_at' => now(), 'send_error' => null])->save();
@@ -119,14 +119,15 @@ class Surveys
         $company = $survey->company();
         $replace = fn (string $text) => preg_replace('/[ ]+(?=\r|\n|,|$)/m', '', strtr($text, ['{name}' => (string) $name, '{firma}' => $company]));
         $subject = $prefix.$replace($survey->mail_subject);
-        $logo = $survey->project->logo ?: Settings::get('app.logo');
+        $logo = Settings::get('app.logo');
+        $accent = (string) Settings::get('app.accent');
         $data = [
             'company' => $company, 'subject' => $subject, 'link' => $link, 'optout' => $optout,
-            'accent' => preg_match('/^#[0-9a-f]{6}$/i', (string) $survey->project->accent) ? $survey->project->accent : '#4f46e5',
+            'accent' => preg_match('/^#[0-9a-f]{6}$/i', $accent) ? $accent : '#4f46e5',
             'logo' => $logo && Storage::disk('local')->exists($logo) ? Storage::disk('local')->path($logo) : null,
             'paragraphs' => array_values(array_filter(array_map('trim', preg_split('/\R{2,}/', $replace($survey->mail_body))), 'strlen')),
         ];
-        $replyTo = $survey->project->organization->survey_reply_to;
+        $replyTo = Settings::get('company.reply_to');
         Mail::send(['html' => 'mail.invitation', 'text' => 'mail.invitation-text'], $data, function ($m) use ($email, $name, $company, $subject, $replyTo, $optout) {
             $m->to($email, $name)->from(config('mail.from.address'), $company)->subject($subject);
             if ($replyTo) {
@@ -207,7 +208,7 @@ class Surveys
             return $survey->responses()->create(['invitation_id' => $survey->anonymous ? null : $invitation?->id, 'answers' => $answers, 'low' => $low, 'created_at' => $time]);
         });
         if ($response) {
-            Webhooks::dispatch($survey->project, 'survey.response', ['survey' => ['id' => $survey->id, 'title' => $survey->title]] + self::payload($survey, $response));
+            Webhooks::dispatch('survey.response', ['survey' => ['id' => $survey->id, 'title' => $survey->title]] + self::payload($survey, $response));
         }
         if ($response && $low && $survey->alert_email) {
             self::alert($survey, $response);
@@ -228,7 +229,7 @@ class Surveys
                 $lines[] = $q->label.":\n".self::display($q, $response->answers[$q->id]);
             }
         }
-        $lines[] = route('admin.surveys.results', [$survey->project, $survey->id]);
+        $lines[] = route('admin.surveys.results', $survey->id);
         dispatch(function () use ($survey, $lines) {
             Mail::raw(implode("\n\n", $lines), fn ($m) => $m->to($survey->alert_email)->subject(__('Schlechte Bewertung: :title', ['title' => $survey->title])));
         })->catch(fn (Throwable $e) => report($e));

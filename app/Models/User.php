@@ -37,16 +37,6 @@ class User extends Authenticatable
         return $candidate;
     }
 
-    public function organizationMemberships()
-    {
-        return $this->hasMany(OrganizationMember::class);
-    }
-
-    public function projectMemberships()
-    {
-        return $this->hasMany(ProjectMember::class);
-    }
-
     public function initials(): string
     {
         return Str::upper(collect(explode(' ', $this->name))->filter()->take(2)->map(fn ($p) => mb_substr($p, 0, 1))->implode(''));

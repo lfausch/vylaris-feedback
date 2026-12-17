@@ -28,11 +28,9 @@ class Prepare
         if ($user && (! $user->last_seen_at || $user->last_seen_at->lt(now()->subMinutes(10)))) {
             $user->forceFill(['last_seen_at' => now()])->saveQuietly();
         }
-        $project = $request->route('project');
         $locale = $user?->locale
             ?? ($request->hasSession() ? $request->session()->get('locale') : null)
             ?? ($request->query('lang'))
-            ?? (is_object($project) ? $project->locale : null)
             ?? Settings::get('app.default_locale');
         app()->setLocale(array_key_exists((string) $locale, self::LOCALES) ? $locale : 'de');
 

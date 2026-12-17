@@ -3,7 +3,7 @@
 use App\Http\Controllers\ApiController as Api;
 use Illuminate\Support\Facades\Route;
 
-Route::prefix('v1/projects/{project}/surveys')->middleware('throttle:api')->group(function () {
+Route::prefix('v1/surveys')->middleware('throttle:api')->group(function () {
     Route::get('/', [Api::class, 'index']);
     Route::prefix('{survey}')->whereNumber('survey')->group(function () {
         Route::get('/', [Api::class, 'show']);
