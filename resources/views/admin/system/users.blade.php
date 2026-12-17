@@ -1,0 +1,20 @@
+<x-admin :title="__('Benutzer')">
+    <form method="get" class="mb-4 flex gap-2"><input class="input" type="search" name="q" value="{{ $q }}" placeholder="{{ __('Name oder E-Mail') }}" aria-label="{{ __('Suchen') }}"><button class="btn">{{ __('Suchen') }}</button></form>
+    <div class="card overflow-x-auto"><table class="table"><tbody>
+        @foreach($users as $u)
+            <tr>
+                <td>{{ $u->name }} @if($u->is_superadmin)<x-badge color="#8b5cf6">Superadmin</x-badge>@endif @if($u->blocked_at)<x-badge color="#ef4444">{{ __('Gesperrt') }}</x-badge>@endif<div class="hint">{{ $u->email }} · {{ $u->last_seen_at?->diffForHumans() }}</div></td>
+                <td class="text-right">
+                    @unless($u->anonymized_at)
+                        <div class="flex flex-wrap justify-end gap-1">
+                            @foreach(['export' => __('Export'), 'superadmin' => $u->is_superadmin ? __('Superadmin entziehen') : __('Zum Superadmin'), 'block' => $u->blocked_at ? __('Entsperren') : __('Sperren'), 'anonymize' => __('Daten löschen')] as $action => $label)
+                                <form method="post" action="{{ route('admin.system.users.action', [$u, $action]) }}" @unless($action === 'export') data-confirm="{{ $label }}?" @endunless>@csrf<button class="btn btn-sm {{ $action === 'anonymize' ? 'btn-danger' : '' }}">{{ $label }}</button></form>
+                            @endforeach
+                        </div>
+                    @endunless
+                </td>
+            </tr>
+        @endforeach
+    </tbody></table></div>
+    {{ $users->links() }}
+</x-admin>

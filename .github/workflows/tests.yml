@@ -1,0 +1,38 @@
+name: Tests
+
+on:
+  push:
+    branches: [canary]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        database: [sqlite, mariadb]
+    services:
+      mariadb:
+        image: mariadb:10.11
+        env:
+          MARIADB_DATABASE: vf_test
+          MARIADB_ROOT_PASSWORD: root
+        ports: ['3306:3306']
+        options: --health-cmd="healthcheck.sh --connect --innodb_initialized" --health-interval=5s --health-retries=20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: shivammathur/setup-php@v2
+        with:
+          php-version: '8.3'
+          extensions: mbstring, intl, zip, pdo_mysql, pdo_sqlite
+      - run: composer install --no-interaction --no-progress
+      - run: cp .env.example .env && php artisan key:generate
+      - name: MariaDB konfigurieren
+        if: matrix.database == 'mariadb'
+        run: |
+          sed -i -e 's/value="sqlite"/value="mysql"/' -e 's/value=":memory:"/value="vf_test"/' phpunit.xml
+          printf 'DB_HOST=127.0.0.1\nDB_USERNAME=root\nDB_PASSWORD=root\n' >> .env
+      - run: php artisan test

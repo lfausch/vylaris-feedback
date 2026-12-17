@@ -1,0 +1,78 @@
+@import 'tailwindcss';
+@import 'boxicons/css/boxicons.min.css';
+
+@source '../views';
+@source '../js';
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+:root { --accent: #6366f1; --bg: #f7f8fb; --surface: #ffffff; --raised: #f1f3f8; --line: #e3e7ef; --text: #111827; --muted: #5b6478; color-scheme: light; }
+.dark { --bg: #090b11; --surface: #11141d; --raised: #1a1f2c; --line: #232a39; --text: #e7eaf1; --muted: #949db3; color-scheme: dark; }
+
+@theme inline {
+    --color-accent: var(--accent);
+    --color-bg: var(--bg);
+    --color-surface: var(--surface);
+    --color-raised: var(--raised);
+    --color-line: var(--line);
+    --color-text: var(--text);
+    --color-muted: var(--muted);
+    --font-sans: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+}
+
+@view-transition { navigation: auto; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation: none !important; transition: none !important; } @view-transition { navigation: none; } }
+
+@layer base {
+    body { background: var(--bg); color: var(--text); -webkit-font-smoothing: antialiased; }
+    :focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+    [x-cloak] { display: none !important; }
+}
+
+@layer components {
+    .card { @apply rounded-2xl border border-line bg-surface; }
+    .pad { @apply p-5; }
+    .btn { @apply inline-flex cursor-pointer items-center justify-center gap-2 rounded-xl border border-line bg-surface px-4 py-2 text-sm font-semibold transition-colors hover:bg-raised disabled:cursor-not-allowed disabled:opacity-60; }
+    .btn-primary { @apply border-transparent bg-accent text-white hover:bg-accent hover:brightness-110; }
+    .btn-danger { @apply border-red-500/40 text-red-600 hover:bg-red-500/10 dark:text-red-400; }
+    .btn-sm { @apply rounded-lg px-2.5 py-1 text-xs; }
+    .input { @apply block w-full rounded-xl border border-line bg-bg px-3 py-2 text-sm font-normal text-text placeholder:text-muted focus:border-accent; }
+    .label { @apply mb-1 block text-sm font-semibold; }
+    .hint { @apply mt-1 text-xs text-muted; }
+    .field { @apply mb-4; }
+    .check { @apply flex items-start gap-2 text-sm; }
+    .check input { @apply mt-1 accent-[var(--accent)]; }
+    .badge { @apply inline-flex items-center gap-1.5 rounded-full border border-line px-2.5 py-0.5 text-xs font-medium whitespace-nowrap; }
+    .dot { @apply inline-block size-2 shrink-0 rounded-full; }
+    .h1 { @apply text-2xl font-bold tracking-tight; }
+    .h2 { @apply text-base font-semibold; }
+    .muted { @apply text-muted; }
+    .link { @apply font-medium text-accent hover:underline; }
+    .navlink { @apply flex items-center gap-2 rounded-xl px-3 py-2 text-sm font-medium text-muted transition-colors hover:bg-raised hover:text-text; }
+    .navlink[aria-current='page'] { @apply bg-raised text-text; }
+    .menu { @apply absolute right-0 z-30 mt-2 min-w-52 rounded-xl border border-line bg-surface p-1 shadow-xl; }
+    .menu > a, .menu button { @apply flex w-full cursor-pointer items-center gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-raised; }
+    .table { @apply w-full text-left text-sm; }
+    .table th { @apply border-b border-line px-4 py-3 text-xs font-semibold tracking-wide text-muted uppercase; }
+    .table td { @apply border-b border-line px-4 py-3 align-top; }
+    .table tr:last-child td { @apply border-b-0; }
+    .vote { @apply flex w-14 shrink-0 cursor-pointer flex-col items-center rounded-xl border border-line py-1.5 text-sm font-bold transition-colors hover:border-accent; }
+    .vote[aria-pressed='true'] { @apply border-accent bg-accent/10 text-accent; }
+    .vote:disabled { @apply cursor-default opacity-70 hover:border-line; }
+    .prose { @apply text-[15px] leading-7 break-words; }
+    .prose > * + * { @apply mt-3; }
+    .prose h1, .prose h2, .prose h3 { @apply font-semibold; }
+    .prose ul { @apply list-disc pl-5; }
+    .prose ol { @apply list-decimal pl-5; }
+    .prose a { @apply text-accent underline; }
+    .prose code { @apply rounded bg-raised px-1.5 py-0.5 text-[13px]; }
+    .prose pre { @apply overflow-x-auto rounded-xl bg-raised p-4; }
+    .prose pre code { @apply p-0; }
+    .prose blockquote { @apply border-l-2 border-line pl-4 text-muted; }
+    .prose img { @apply max-w-full rounded-xl; }
+    .mention { @apply font-semibold text-accent; }
+    .empty { @apply flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line px-6 py-14 text-center text-muted; }
+    .empty i { @apply text-4xl; }
+    dialog.modal { @apply m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-6 text-text backdrop:bg-black/60 backdrop:backdrop-blur-sm; }
+    .dragging { @apply opacity-40; }
+}
