@@ -1,4 +1,4 @@
-<x-admin :title="__('Integrationen')" :project="$project">
+<x-admin :title="__('API & Webhooks')" :project="$project">
     <section class="card pad mb-6">
         <h2 class="h2 mb-3"><i class="bx bx-transfer"></i> {{ __('Webhooks') }}</h2>
         <p class="hint mb-4">{{ __('Signatur im Header X-VF-Signature: HMAC-SHA256 über «Zeitstempel.Inhalt».') }}</p>
@@ -25,24 +25,10 @@
             </div>
         @endforeach
     </section>
-    <section class="card pad mb-6">
-        <h2 class="h2 mb-3"><i class="bx bxl-github"></i> GitHub</h2>
-        <form method="post" action="{{ route('admin.github', $project) }}">
-            @csrf @method('put')
-            <x-field name="repo" :label="__('Repository (besitzer/name)')" :value="$github?->config['repo']" required />
-            <x-field name="token" type="password" :label="__('Zugriffstoken')" autocomplete="off" :hint="$github ? __('Gespeichert. Leer lassen, um es zu behalten.') : __('Fine-grained Token mit Lese- und Schreibrecht für Issues.')" />
-            <x-field name="closed_status_id" :label="__('Status, wenn Issue oder Pull Request abgeschlossen wird')" :value="$github?->config['closed_status_id'] ?? ''" :options="['' => __('Nicht ändern')] + $project->statuses->pluck('name', 'id')->all()" />
-            <x-field name="reopened_status_id" :label="__('Status, wenn wieder geöffnet')" :value="$github?->config['reopened_status_id'] ?? ''" :options="['' => __('Nicht ändern')] + $project->statuses->pluck('name', 'id')->all()" />
-            <button class="btn btn-primary">{{ __('Speichern') }}</button>
-        </form>
-        @if($github)
-            <div class="mt-4 text-sm"><p>{{ __('Webhook in GitHub eintragen (Ereignisse Issues und Pull requests):') }}</p><code class="block break-all rounded-lg bg-raised p-2">{{ route('hooks.github', $project) }}</code><p class="mt-2">{{ __('Secret') }}:</p><code class="block break-all rounded-lg bg-raised p-2 select-all">{{ $github->config['webhook_secret'] }}</code></div>
-            <form method="post" action="{{ route('admin.github.destroy', $project) }}" class="mt-3">@csrf @method('delete')<button class="btn btn-sm btn-danger">{{ __('Verbindung entfernen') }}</button></form>
-        @endif
-    </section>
     <section class="card pad">
         <h2 class="h2 mb-3"><i class="bx bx-key"></i> {{ __('API-Schlüssel') }}</h2>
-        <p class="hint mb-3">{{ __('Basisadresse') }}: <code>{{ url('api/v1/projects/'.$project->slug) }}</code></p>
+        <p class="hint mb-3">{{ __('Basisadresse') }}: <code>{{ url('api/v1/projects/'.$project->slug.'/surveys') }}</code></p>
+        <p class="hint mb-3">{{ __('Lesen reicht für Ergebnisse. Zum Auslösen von Umfragen braucht der Schlüssel Schreibzugriff.') }}</p>
         @foreach($tokens as $t)
             <div class="mb-2 flex items-center gap-3 text-sm"><span class="flex-1">{{ $t->name }} <span class="hint">{{ $t->user->name }} · {{ $t->can_write ? __('Lesen und Schreiben') : __('Nur Lesen') }} · {{ $t->last_used_at?->diffForHumans() ?? __('nie benutzt') }}</span></span>
                 <form method="post" action="{{ route('admin.tokens.destroy', [$project, $t->id]) }}" data-confirm="{{ __('Schlüssel widerrufen?') }}">@csrf @method('delete')<button class="btn btn-sm btn-danger">{{ __('Widerrufen') }}</button></form></div>

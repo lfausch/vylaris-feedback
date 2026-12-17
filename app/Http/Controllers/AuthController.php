@@ -4,7 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Services\Login;
 use App\Services\Oidc;
-use App\Support\Settings;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
 use Throwable;
@@ -15,7 +14,7 @@ class AuthController extends Controller
     {
         $this->rememberOrigin($request);
 
-        return view('auth.login', ['oidc' => Oidc::enabled(), 'registration' => Settings::get('app.registration') === '1']);
+        return view('auth.login', ['oidc' => Oidc::enabled()]);
     }
 
     public function send(Request $request)

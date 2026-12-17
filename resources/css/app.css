@@ -56,25 +56,8 @@
     .table th { @apply border-b border-line px-4 py-3 text-xs font-semibold tracking-wide text-muted uppercase; }
     .table td { @apply border-b border-line px-4 py-3 align-top; }
     .table tr:last-child td { @apply border-b-0; }
-    .vote { @apply flex w-14 shrink-0 cursor-pointer flex-col items-center rounded-xl border border-line py-1.5 text-sm font-bold transition-colors hover:border-accent; }
-    .vote[aria-pressed='true'] { @apply border-accent bg-accent/10 text-accent; }
-    .vote:disabled { @apply cursor-default opacity-70 hover:border-line; }
-    .prose { @apply text-[15px] leading-7 break-words; }
-    .prose > * + * { @apply mt-3; }
-    .prose h1, .prose h2, .prose h3 { @apply font-semibold; }
-    .prose ul { @apply list-disc pl-5; }
-    .prose ol { @apply list-decimal pl-5; }
-    .prose a { @apply text-accent underline; }
-    .prose code { @apply rounded bg-raised px-1.5 py-0.5 text-[13px]; }
-    .prose pre { @apply overflow-x-auto rounded-xl bg-raised p-4; }
-    .prose pre code { @apply p-0; }
-    .prose blockquote { @apply border-l-2 border-line pl-4 text-muted; }
-    .prose img { @apply max-w-full rounded-xl; }
-    .mention { @apply font-semibold text-accent; }
     .empty { @apply flex flex-col items-center gap-2 rounded-2xl border border-dashed border-line px-6 py-14 text-center text-muted; }
     .empty i { @apply text-4xl; }
-    dialog.modal { @apply m-auto w-[min(32rem,calc(100vw-2rem))] rounded-2xl border border-line bg-surface p-6 text-text backdrop:bg-black/60 backdrop:backdrop-blur-sm; }
-    .dragging { @apply opacity-40; }
     .scale span { @apply flex size-10 cursor-pointer items-center justify-center rounded-xl border border-line text-sm font-semibold transition-colors hover:border-accent; }
     .scale input:checked + span { @apply border-accent bg-accent text-white; }
     .scale input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }

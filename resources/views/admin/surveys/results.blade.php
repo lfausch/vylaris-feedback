@@ -31,7 +31,7 @@
             <dl class="mt-3 text-sm">
                 @foreach($survey->questions as $q)@if(isset($r->answers[$q->id]))<dt class="font-semibold">{{ $q->label }}</dt><dd class="mb-2 whitespace-pre-line">{{ \App\Services\Surveys::display($q, $r->answers[$q->id]) }}</dd>@endif @endforeach
             </dl>
-            <form method="post" action="{{ route('admin.surveys.responses.destroy', [$project, $survey->id, $r->id]) }}" data-confirm="{{ __('Antwort löschen?') }}">@csrf @method('delete')<button class="btn btn-sm btn-danger">{{ __('Löschen') }}</button></form>
+            @if(\App\Support\Access::can(auth()->user(), $project, 'surveys.manage'))<form method="post" action="{{ route('admin.surveys.responses.destroy', [$project, $survey->id, $r->id]) }}" data-confirm="{{ __('Antwort löschen?') }}">@csrf @method('delete')<button class="btn btn-sm btn-danger">{{ __('Löschen') }}</button></form>@endif
         </details>
     @empty
         <div class="empty"><i class="bx bx-poll"></i>{{ __('Noch keine Antworten.') }}</div>

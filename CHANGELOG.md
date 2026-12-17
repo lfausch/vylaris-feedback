@@ -1,5 +1,15 @@
 # Änderungen
 
+## 2.0.0
+
+**Achtung: Beim Update werden Feedback, Roadmap, Changelog und Anhänge samt Daten gelöscht.** Details in [docs/UPDATE.md](docs/UPDATE.md).
+
+- VylarisFeedback ist jetzt ein reines Umfrage-Werkzeug: Formulare, Einladungen, Auswertung, API.
+- Entfernt: Feedback-Boards, Stimmen, Kommentare, Moderation, Roadmap, Changelog, Widgets, GitHub-Anbindung, Benachrichtigungen, öffentliches Portal und Selbstregistrierung.
+- Neu in der API: Umfragen, Ergebnisse, einzelne Antworten und Einladungsstand abrufen.
+- Webhook-Ereignis `survey.response`; die bisherigen Ereignisse entfallen.
+- Rollen: Projektadministrator, Projektmanager, Auswertung ansehen.
+
 ## 1.1.0
 
 - Neu: Umfragen mit Formular-Editor, bedingten Fragen, Einladungen per Mail und API, öffentlichem Link, Auswertung, Excel- und CSV-Export und Alarm bei schlechten Bewertungen.

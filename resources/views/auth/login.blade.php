@@ -4,7 +4,6 @@
         <form method="post" action="{{ route('login.send') }}" class="card pad">
             @csrf
             <x-field name="email" type="email" :label="__('E-Mail-Adresse')" required autocomplete="email" />
-            @if($registration)<x-field name="name" :label="__('Name (nur beim ersten Mal)')" autocomplete="name" />@endif
             <button class="btn btn-primary w-full"><i class="bx bx-envelope"></i>{{ __('Anmeldelink senden') }}</button>
         </form>
         @if($oidc)<a class="btn mt-3 w-full" href="{{ route('oidc.redirect') }}"><i class="bx bx-shield-quarter"></i>{{ __('Mit :provider anmelden', ['provider' => \App\Support\Settings::get('oidc.label') ?: 'VylarisAuth']) }}</a>@endif

@@ -20,7 +20,7 @@ das Administratorkonto, die erste Organisation und auf Wunsch das erste Projekt 
 
 ## 4. Cron
 
-Ohne Cron werden keine E-Mails und Webhooks verarbeitet und geplante Einträge nicht veröffentlicht.
+Ohne Cron werden keine E-Mails und Webhooks verarbeitet.
 Die fertigen Zeilen stehen unter Verwaltung → System → Status.
 
 - Befehl, jede Minute: `php /pfad/zur/app/artisan schedule:run`
@@ -43,10 +43,6 @@ Die Anmeldung per E-Mail-Link funktioniert nur mit funktionierendem Versand.
 
 Unter Konfiguration Issuer, Client-ID und Client-Secret eintragen und die angezeigte Redirect-URI beim Anbieter hinterlegen.
 Jeder Anbieter mit OpenID Connect (Authorization Code mit PKCE) ist verwendbar.
-
-## GitHub (optional)
-
-Je Projekt unter «Integrationen» Repository und Token eintragen und den angezeigten Webhook in GitHub hinterlegen.
 
 ## Sicherung
 

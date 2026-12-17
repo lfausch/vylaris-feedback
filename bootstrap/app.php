@@ -20,11 +20,10 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->api(append: [Prepare::class]);
         $middleware->alias(['project' => ProjectAccess::class]);
         $middleware->appendToPriorityList(SubstituteBindings::class, ProjectAccess::class);
-        $middleware->validateCsrfTokens(except: ['embed/*/api/*', 'hooks/github/*']);
         $middleware->redirectGuestsTo(fn () => route('login'));
     })
     ->withExceptions(function (Exceptions $exceptions): void {
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*') || $request->is('embed/*/api/*') || $request->expectsJson(),
+            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
     })->create();

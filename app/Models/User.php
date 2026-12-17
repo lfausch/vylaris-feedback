@@ -3,13 +3,10 @@
 namespace App\Models;
 
 use Illuminate\Foundation\Auth\User as Authenticatable;
-use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Str;
 
 class User extends Authenticatable
 {
-    use Notifiable;
-
     protected $fillable = ['name', 'username', 'email', 'password', 'locale', 'notification_prefs'];
 
     protected $hidden = ['password', 'remember_token', 'oidc_sub'];
@@ -48,11 +45,6 @@ class User extends Authenticatable
     public function projectMemberships()
     {
         return $this->hasMany(ProjectMember::class);
-    }
-
-    public function wants(string $event, string $channel): bool
-    {
-        return (bool) ($this->notification_prefs[$event][$channel] ?? true);
     }
 
     public function initials(): string

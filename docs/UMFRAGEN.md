@@ -1,7 +1,7 @@
 # Umfragen
 
-Verwaltung → Projekt → **Umfragen**. Das Projekt darf privat sein, Umfragen hängen nicht von seiner Sichtbarkeit ab.
-Verwalten dürfen Projektadministratoren und Projektmanager (Recht «Umfragen verwalten»).
+Verwaltung → Projekt → **Umfragen**. Verwalten dürfen Projektadministratoren und Projektmanager (Recht «Umfragen verwalten»);
+die Rolle «Auswertung ansehen» sieht und exportiert nur Ergebnisse.
 
 ## Ablauf
 
@@ -21,7 +21,7 @@ SMTP-Server der Installation und läuft über den Cronjob.
 
     {"email":"anna@example.com","name":"Anna Muster","reference":"T-1001","delay_hours":24}
 
-`GET /api/v1/projects/{projekt}/surveys` liefert die IDs. Nötig ist ein Token mit Schreibrecht.
+`GET /api/v1/projects/{projekt}/surveys` liefert die IDs, Ergebnisse lassen sich ebenfalls abrufen ([API](API.md)). Nötig ist ein Token mit Schreibrecht.
 Antwort 201 bei neuer Einladung, sonst 200 mit `reason`: `recent` (Sperrfrist), `optout`, `invalid`.
 
 ## Datenschutz

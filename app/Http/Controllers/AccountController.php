@@ -3,7 +3,6 @@
 namespace App\Http\Controllers;
 
 use App\Http\Middleware\Prepare;
-use App\Services\Notifier;
 use App\Services\PersonalData;
 use App\Services\Uploads;
 use Illuminate\Http\Request;
@@ -15,7 +14,7 @@ class AccountController extends Controller
 {
     public function show(Request $request)
     {
-        return view('account.show', ['user' => $request->user(), 'events' => Notifier::eventLabels(), 'locales' => Prepare::LOCALES]);
+        return view('account.show', ['user' => $request->user(), 'locales' => Prepare::LOCALES]);
     }
 
     public function update(Request $request)
@@ -23,7 +22,6 @@ class AccountController extends Controller
         $user = $request->user();
         $data = $request->validate([
             'name' => 'required|string|max:100',
-            'username' => ['required', 'alpha_num:ascii', 'min:2', 'max:40', Rule::unique('users')->ignore($user->id)],
             'locale' => ['required', Rule::in(array_keys(Prepare::LOCALES))],
             'avatar' => 'nullable|image|mimes:png,jpg,jpeg,gif,webp|max:2048',
         ]);
@@ -50,19 +48,6 @@ class AccountController extends Controller
         return back()->with('status', __('Passwort gespeichert.'));
     }
 
-    public function preferences(Request $request)
-    {
-        $prefs = [];
-        foreach (Notifier::EVENTS as $event) {
-            foreach (['app', 'mail'] as $channel) {
-                $prefs[$event][$channel] = $request->boolean("prefs.{$event}.{$channel}");
-            }
-        }
-        $request->user()->update(['notification_prefs' => $prefs]);
-
-        return back()->with('status', __('Gespeichert.'));
-    }
-
     public function export(Request $request)
     {
         return response()->json(PersonalData::export($request->user()), 200, ['Content-Disposition' => 'attachment; filename="daten.json"'], JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE);
@@ -80,27 +65,6 @@ class AccountController extends Controller
         $request->session()->invalidate();
 
         return redirect()->route('home')->with('status', __('Dein Konto wurde gelöscht.'));
-    }
-
-    public function notifications(Request $request)
-    {
-        return view('account.notifications', ['items' => $request->user()->notifications()->paginate(30)]);
-    }
-
-    public function open(Request $request, string $id)
-    {
-        $n = $request->user()->notifications()->findOrFail($id);
-        $n->markAsRead();
-        $url = $n->data['url'] ?? route('notifications');
-
-        return redirect()->to(str_starts_with($url, url('/')) ? $url : route('notifications'));
-    }
-
-    public function readAll(Request $request)
-    {
-        $request->user()->unreadNotifications->markAsRead();
-
-        return back();
     }
 
     public function locale(Request $request, string $locale)

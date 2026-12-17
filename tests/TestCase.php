@@ -2,11 +2,9 @@
 
 namespace Tests;
 
-use App\Models\Feedback;
 use App\Models\Organization;
 use App\Models\Project;
 use App\Models\User;
-use App\Services\FeedbackService;
 use App\Services\Projects;
 use App\Support\Settings;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -48,12 +46,5 @@ abstract class TestCase extends BaseTestCase
         $project->members()->create(['user_id' => $user->id, 'role' => $role]);
 
         return $user;
-    }
-
-    protected function feedback(Project $project, ?User $user = null, array $data = []): Feedback
-    {
-        $user ??= $this->user();
-
-        return FeedbackService::create($project, $user, $data + ['title' => 'Dunkler Modus', 'body' => 'Bitte einen dunklen Modus einbauen.', 'board_id' => $project->boards()->first()->id]);
     }
 }

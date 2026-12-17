@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use App\Models\WebhookDelivery;
 use App\Services\Maintenance;
+use App\Services\Surveys;
 use App\Services\Webhooks;
 use App\Support\SafeUrl;
 use Illuminate\Support\Facades\Http;
@@ -12,22 +13,41 @@ use Tests\TestCase;
 
 class IntegrationTest extends TestCase
 {
-    private function hook($project)
+    private function setUpSurvey(bool $anonymous = false): array
     {
-        return $project->webhooks()->create(['url' => 'https://93.184.215.14/hook', 'secret' => 'sec', 'events' => Webhooks::EVENTS]);
+        $p = $this->project();
+        $s = Surveys::create($p->id, 'Zufriedenheit', true);
+        $s->update(['status' => 'active', 'anonymous' => $anonymous, 'public_link' => true]);
+        $p->webhooks()->create(['url' => 'https://93.184.215.14/hook', 'secret' => 'sec', 'events' => Webhooks::EVENTS]);
+
+        return [$p, $s->fresh(['questions', 'project.organization'])];
     }
 
-    public function test_webhook_is_signed_and_contains_no_personal_or_internal_data(): void
+    private function answer($survey, int $stars = 4, $invitation = null): void
+    {
+        $id = fn (string $type) => 'q'.$survey->questions->firstWhere('type', $type)->id;
+        Surveys::respond($survey, [$id('stars') => $stars, $id('yesno') => 'yes'], $invitation);
+    }
+
+    private function token($project, bool $write = false): string
+    {
+        $this->actingAs($this->member($project))->post("/admin/p/{$project->slug}/tokens", ['name' => 't', 'can_write' => $write])->assertSessionHas('secret');
+        $plain = session('secret');
+        auth()->logout();
+
+        return $plain;
+    }
+
+    public function test_webhook_is_signed_and_anonymous_answers_carry_no_person(): void
     {
         Http::fake(['*' => Http::response('ok')]);
-        $p = $this->project();
-        $this->hook($p);
-        $author = $this->user();
-        $this->feedback($p, $author);
-        Http::assertSent(function ($request) use ($author) {
+        Mail::shouldReceive('raw');
+        [, $s] = $this->setUpSurvey(true);
+        $this->answer($s, 4, Surveys::invite($s, 'geheim@example.test', 'Geheim'));
+        Http::assertSent(function ($request) {
             $this->assertSame(Webhooks::signature($request->body(), 'sec', (int) $request->header('X-VF-Timestamp')[0]), $request->header('X-VF-Signature')[0]);
-            $this->assertStringNotContainsString($author->email, $request->body());
-            $this->assertStringNotContainsString('priority', $request->body());
+            $this->assertStringNotContainsString('geheim', strtolower($request->body()));
+            $this->assertSame('survey.response', $request['event']);
 
             return true;
         });
@@ -37,29 +57,40 @@ class IntegrationTest extends TestCase
     public function test_webhook_retries_then_fails(): void
     {
         Http::fake(['*' => Http::response('nein', 500)]);
-        $p = $this->project();
-        $this->hook($p);
-        $this->feedback($p);
-        $first = WebhookDelivery::where('event', 'feedback.created')->first();
-        $this->assertSame(['pending', 1], [$first->status, $first->attempts]);
+        [, $s] = $this->setUpSurvey();
+        $this->answer($s);
         for ($i = 0; $i < 6; $i++) {
             $this->travel(3)->hours();
             Maintenance::tick();
         }
-        $first->refresh();
-        $this->assertSame(['failed', Webhooks::MAX_ATTEMPTS, 500], [$first->status, $first->attempts, $first->response_code]);
+        $delivery = WebhookDelivery::first();
+        $this->assertSame(['failed', Webhooks::MAX_ATTEMPTS, 500], [$delivery->status, $delivery->attempts, $delivery->response_code]);
     }
 
-    public function test_internal_comments_and_unapproved_feedback_send_no_webhooks(): void
+    public function test_api_delivers_results_and_stays_inside_the_project(): void
     {
-        Http::fake(['*' => Http::response('ok')]);
-        $p = $this->project('public', ['moderate_feedback' => true]);
-        $admin = $this->member($p);
-        $f = $this->feedback($p);
-        $this->hook($p);
-        $this->feedback($p);
-        \App\Services\Comments::create($f, $admin, 'intern', null, true);
-        Http::assertNothingSent();
+        Http::fake();
+        Mail::shouldReceive('raw');
+        [$p, $s] = $this->setUpSurvey();
+        $this->answer($s, 2, Surveys::invite($s, 'a@example.test', 'Anna', 'T-7'));
+        $this->answer($s, 4);
+        $token = $this->token($p);
+        $base = "/api/v1/projects/{$p->slug}/surveys";
+        $this->getJson($base)->assertUnauthorized();
+        $this->withToken($token)->getJson($base)->assertOk()->assertJsonPath('data.0.responses', 2);
+        $this->withToken($token)->getJson("$base/{$s->id}")->assertOk()->assertJsonCount(6, 'data.questions');
+        $this->withToken($token)->getJson("$base/{$s->id}/results")->assertOk()->assertJsonPath('data.questions.0.average', 3)->assertJsonPath('data.poor_ratings', 1);
+        $this->withToken($token)->getJson("$base/{$s->id}/responses?reference=T-7")->assertOk()->assertJsonPath('meta.total', 1)->assertJsonPath('data.0.contact.email', 'a@example.test');
+        // Empfängerliste nur mit Verwaltungsrecht des Token-Inhabers; der Inhaber ist hier Administrator.
+        $this->withToken($token)->getJson("$base/{$s->id}/invitations?reference=T-7")->assertOk()->assertJsonPath('data.0.answered', true);
+
+        [$other, $foreign] = $this->setUpSurvey();
+        $this->withToken($token)->getJson("$base/{$foreign->id}/results")->assertNotFound();
+        $this->withToken($token)->getJson("/api/v1/projects/{$other->slug}/surveys")->assertUnauthorized();
+        $p->members()->update(['role' => 'viewer']);
+        $this->withToken($token)->getJson("$base/{$s->id}/invitations")->assertForbidden();
+        $p->members()->delete();
+        $this->withToken($token)->getJson($base)->assertUnauthorized();
     }
 
     public function test_private_addresses_are_blocked(): void
@@ -67,113 +98,14 @@ class IntegrationTest extends TestCase
         foreach (['http://127.0.0.1/x', 'http://10.0.0.5', 'http://169.254.169.254/latest', 'http://[::1]/', 'ftp://example.com', 'http://user:pw@93.184.215.14'] as $url) {
             $this->assertNull(SafeUrl::resolve($url), $url);
         }
-        $this->assertNotNull(SafeUrl::resolve('https://93.184.215.14/a'));
         $p = $this->project();
-        $this->actingAs($this->member($p))->post("/admin/p/{$p->slug}/webhooks", ['url' => 'http://127.0.0.1/', 'events' => ['feedback.created']])->assertSessionHasErrors('url');
+        $this->actingAs($this->member($p))->post("/admin/p/{$p->slug}/webhooks", ['url' => 'http://127.0.0.1/', 'events' => ['survey.response']])->assertSessionHasErrors('url');
     }
 
-    public function test_api_auth_read_write_and_isolation(): void
+    public function test_pages_cannot_be_framed_and_cron_needs_token(): void
     {
-        $p = $this->project('private');
-        $admin = $this->member($p);
-        $this->actingAs($admin)->post("/admin/p/{$p->slug}/tokens", ['name' => 'ci', 'can_write' => 1])->assertSessionHas('secret');
-        $write = session('secret');
-        $this->post("/admin/p/{$p->slug}/tokens", ['name' => 'ro']);
-        $read = session('secret');
-        auth()->logout();
-        $base = "/api/v1/projects/{$p->slug}";
-        $this->getJson("$base/feedback")->assertUnauthorized();
-        $this->withToken($read)->postJson("$base/feedback", ['title' => 'Per API', 'body' => 'Inhalt aus der API'])->assertForbidden();
-        $this->withToken($write)->postJson("$base/feedback", ['title' => 'Per API', 'body' => 'Inhalt aus der API'])->assertCreated()->assertJsonPath('data.id', 1);
-        $this->withToken($read)->getJson("$base/feedback")->assertOk()->assertJsonPath('meta.total', 1);
-        $this->withToken($write)->postJson("$base/feedback/1/comments", ['body' => 'Hallo'])->assertCreated();
-        $this->withToken($write)->postJson("$base/feedback/1/vote", ['voter' => 'kunde-1'])->assertJsonPath('votes', 2);
-        foreach (['', '/1'] as $s) {
-            $this->withToken($read)->getJson("$base/feedback$s")->assertOk();
-        }
-        foreach (['roadmap', 'changelog', 'meta'] as $r) {
-            $this->withToken($read)->getJson("$base/$r")->assertOk();
-        }
-        // Token eines Projekts gilt nirgends sonst.
-        $other = $this->project('private');
-        $this->withToken($write)->getJson("/api/v1/projects/{$other->slug}/feedback")->assertUnauthorized();
-        // Entzogene Mitgliedschaft sperrt den Token.
-        $p->members()->delete();
-        $this->withToken($write)->getJson("$base/feedback")->assertUnauthorized();
-    }
-
-    public function test_public_api_cors_allowlist(): void
-    {
-        $p = $this->project('public', ['allowed_domains' => ['shop.example.com']]);
-        $this->feedback($p);
-        $url = "/api/public/{$p->slug}/feedback";
-        $this->get($url, ['Origin' => 'https://shop.example.com'])->assertOk()->assertHeader('Access-Control-Allow-Origin', 'https://shop.example.com');
-        $this->get($url, ['Origin' => 'https://evil.example'])->assertHeaderMissing('Access-Control-Allow-Origin');
-    }
-
-    public function test_embed_frame_ancestors_follow_allowlist(): void
-    {
-        $p = $this->project('public', ['allowed_domains' => ['shop.example.com']]);
-        foreach (['feedback', 'roadmap', 'changelog'] as $view) {
-            $r = $this->get("/embed/{$p->slug}/{$view}")->assertOk()->assertHeaderMissing('X-Frame-Options');
-            $this->assertStringContainsString("frame-ancestors 'self' https://shop.example.com", $r->headers->get('Content-Security-Policy'));
-        }
-        $this->get("/p/{$p->slug}")->assertHeader('X-Frame-Options', 'DENY');
-        $this->assertStringContainsString("frame-ancestors 'none'", $this->get("/p/{$p->slug}")->headers->get('Content-Security-Policy'));
-    }
-
-    public function test_widget_login_submit_and_vote_without_cookies(): void
-    {
-        Mail::fake();
-        $p = $this->project();
-        $other = $this->project();
-        $f = $this->feedback($p);
-        auth()->logout();
-        $api = "/embed/{$p->slug}/api";
-        $this->getJson("$api/items")->assertOk()->assertJsonPath('items.0.title', $f->title);
-        $this->getJson("$api/items/{$f->number}")->assertOk()->assertJsonStructure(['html', 'thread']);
-        $this->postJson("$api/items/{$f->number}/vote")->assertUnauthorized();
-        $this->post("$api/items/{$f->number}/vote")->assertStatus(415);
-        $this->postJson("$api/login", ['email' => 'w@example.test'])->assertOk();
-        \App\Models\LoginToken::query()->update(['code_hash' => hash('sha256', '654321')]);
-        $token = $this->postJson("$api/verify", ['email' => 'w@example.test', 'code' => '654321'])->assertOk()->json('token');
-        $this->withToken($token)->postJson("$api/items/{$f->number}/vote")->assertJson(['voted' => true, 'count' => 2]);
-        $this->withToken($token)->postJson("$api/items", ['title' => 'Aus dem Widget', 'body' => 'Text aus dem Widget.', 'type' => 'bug', 'board_id' => $p->boards()->first()->id])->assertCreated();
-        // Der Token gilt nur für sein Projekt.
-        $this->withToken($token)->getJson("/embed/{$other->slug}/api/items")->assertUnauthorized();
-        $this->withToken('kaputt')->getJson("$api/items")->assertUnauthorized();
-    }
-
-    public function test_github_hook_requires_signature_and_syncs_status(): void
-    {
-        $p = $this->project();
-        $done = $p->statuses()->where('is_done', true)->value('id');
-        $p->integrations()->create(['type' => 'github', 'config' => ['repo' => 'a/b', 'token' => 't', 'webhook_secret' => 'w', 'closed_status_id' => $done]]);
-        $f = $this->feedback($p);
-        $f->update(['github_url' => 'https://github.com/a/b/issues/1']);
-        $body = json_encode(['action' => 'closed', 'repository' => ['full_name' => 'a/b'], 'issue' => ['html_url' => $f->github_url, 'state_reason' => 'completed']]);
-        $send = fn (string $sig) => $this->call('POST', "/hooks/github/{$p->slug}", [], [], [], ['CONTENT_TYPE' => 'application/json', 'HTTP_X_GITHUB_EVENT' => 'issues', 'HTTP_X_HUB_SIGNATURE_256' => $sig], $body);
-        $send('sha256=falsch')->assertNotFound();
-        $send('sha256='.hash_hmac('sha256', $body, 'w'))->assertNoContent();
-        $this->assertSame($done, $f->fresh()->status_id);
-    }
-
-    public function test_github_issue_creation_and_release_import(): void
-    {
-        Http::fake(['api.github.com/repos/a/b/issues' => Http::response(['html_url' => 'https://github.com/a/b/issues/7']),
-            'api.github.com/repos/a/b/releases*' => Http::response([['tag_name' => 'v1.0.0', 'name' => 'Erste', 'body' => 'Neu']])]);
-        $p = $this->project();
-        $p->integrations()->create(['type' => 'github', 'config' => ['repo' => 'a/b', 'token' => 't', 'webhook_secret' => 'w']]);
-        $f = $this->feedback($p);
-        $this->actingAs($this->member($p))->post("/admin/p/{$p->slug}/feedback/{$f->number}/github")->assertSessionHasNoErrors();
-        $this->assertSame('https://github.com/a/b/issues/7', $f->fresh()->github_url);
-        $this->post("/admin/p/{$p->slug}/changelog/import");
-        $this->post("/admin/p/{$p->slug}/changelog/import");
-        $this->assertSame(1, $p->changelogEntries()->where('status', 'draft')->count());
-    }
-
-    public function test_cron_url_needs_token(): void
-    {
+        [, $s] = $this->setUpSurvey();
+        $this->get("/s/{$s->token}")->assertHeader('X-Frame-Options', 'DENY');
         \App\Support\Settings::set('cron.token', 'geheim');
         $this->get('/cron/falsch')->assertNotFound();
         $this->get('/cron/geheim')->assertOk();

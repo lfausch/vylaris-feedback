@@ -2,13 +2,12 @@
     <div class="card mb-6">
         <h2 class="h2 p-5 pb-2">{{ __('Projekte') }}</h2>
         <table class="table"><tbody>
-            @forelse($projects as $p)<tr><td><a class="link" href="{{ route('admin.project', $p) }}">{{ $p->name }}</a></td><td class="muted">{{ $p->visibility === 'public' ? __('Öffentlich') : __('Privat') }}</td></tr>@empty<tr><td class="muted">{{ __('Noch keine Projekte.') }}</td></tr>@endforelse
+            @forelse($projects as $p)<tr><td><a class="link" href="{{ route('admin.project', $p) }}">{{ $p->name }}</a></td></tr>@empty<tr><td class="muted">{{ __('Noch keine Projekte.') }}</td></tr>@endforelse
         </tbody></table>
         <form method="post" action="{{ route('admin.organization.projects', $organization) }}" class="border-t border-line p-5">
             @csrf<h3 class="h2 mb-3">{{ __('Neues Projekt') }}</h3>
             <x-field name="name" :label="__('Name')" required />
             <x-field name="description" type="textarea" :label="__('Beschreibung')" rows="2" />
-            <x-field name="visibility" :label="__('Sichtbarkeit')" :options="['public' => __('Öffentlich'), 'private' => __('Privat')]" />
             <button class="btn btn-primary">{{ __('Projekt anlegen') }}</button>
         </form>
     </div>

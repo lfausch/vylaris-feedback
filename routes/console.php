@@ -4,7 +4,7 @@ use App\Services\Maintenance;
 use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Schedule;
 
-Artisan::command('vf:tick', fn () => Maintenance::tick())->purpose('Geplante Veröffentlichungen und Webhook-Wiederholungen');
+Artisan::command('vf:tick', fn () => Maintenance::tick())->purpose('Webhook-Wiederholungen');
 Artisan::command('vf:prune', fn () => Maintenance::prune())->purpose('Aufbewahrungsfristen anwenden');
 
 Schedule::command('vf:tick')->everyMinute()->withoutOverlapping(10);

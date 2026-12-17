@@ -17,18 +17,21 @@ class AuthTest extends TestCase
         LoginToken::create(['email' => $email, 'token_hash' => hash('sha256', $plain), 'code_hash' => hash('sha256', $code), 'expires_at' => now()->addMinutes(5)]);
     }
 
-    public function test_magic_link_creates_account_only_after_confirmation(): void
+    public function test_magic_link_logs_in_only_after_confirmation_and_creates_no_accounts(): void
     {
         Mail::fake();
-        $this->post('/login', ['email' => 'neu@example.test'])->assertRedirect('/login/code');
+        $this->post('/login', ['email' => 'fremd@example.test'])->assertRedirect('/login/code');
+        $this->assertDatabaseCount('login_tokens', 0);
+        $user = $this->user(['email' => 'neu@example.test']);
+        $this->post('/login', ['email' => 'neu@example.test']);
         $this->assertDatabaseHas('login_tokens', ['email' => 'neu@example.test']);
         LoginToken::query()->delete();
         $this->token('neu@example.test');
         $this->get('/login/link/abc')->assertOk();
         $this->assertGuest();
         $this->post('/login/link/abc')->assertRedirect('/');
-        $this->assertAuthenticated();
-        $this->assertNotNull(User::first()->email_verified_at);
+        $this->assertAuthenticatedAs($user);
+        $this->assertNotNull($user->fresh()->email_verified_at);
     }
 
     public function test_code_login_locks_after_five_attempts(): void

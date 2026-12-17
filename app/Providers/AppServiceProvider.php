@@ -37,7 +37,6 @@ class AppServiceProvider extends ServiceProvider
         $by = fn (Request $r) => $r->user()?->id ?: $r->ip();
         RateLimiter::for('login', fn (Request $r) => [Limit::perMinute(5)->by($r->ip()), Limit::perHour(20)->by('mail:'.strtolower((string) $r->input('email')))]);
         RateLimiter::for('write', fn (Request $r) => [Limit::perMinute(10)->by('w:'.$by($r)), Limit::perHour(120)->by('wh:'.$by($r))]);
-        RateLimiter::for('vote', fn (Request $r) => [Limit::perMinute(20)->by('v:'.$by($r)), Limit::perDay(300)->by('vd:'.$by($r))]);
         RateLimiter::for('api', fn (Request $r) => Limit::perMinute(120)->by($r->bearerToken() ? hash('sha256', $r->bearerToken()) : $r->ip()));
     }
 

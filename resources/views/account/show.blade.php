@@ -6,20 +6,9 @@
             <h2 class="h2 mb-4">{{ __('Profil') }}</h2>
             <div class="mb-4 flex items-center gap-3"><x-avatar :user="$user" size="size-14" /><span class="muted text-sm">{{ $user->email }}</span></div>
             <x-field name="name" :label="__('Name')" :value="$user->name" required />
-            <x-field name="username" :label="__('Benutzername (für Erwähnungen)')" :value="$user->username" required />
             <x-field name="locale" :label="__('Sprache')" :value="$user->locale ?? app()->getLocale()" :options="$locales" />
             <x-field name="avatar" type="file" :label="__('Profilbild')" accept="image/png,image/jpeg,image/gif,image/webp" />
             <button class="btn btn-primary">{{ __('Speichern') }}</button>
-        </form>
-        <form method="post" action="{{ route('account.preferences') }}" class="card">
-            @csrf
-            <h2 class="h2 p-5">{{ __('Benachrichtigungen') }}</h2>
-            <table class="table"><thead><tr><th>{{ __('Ereignis') }}</th><th>{{ __('In der App') }}</th><th>{{ __('E-Mail') }}</th></tr></thead><tbody>
-                @foreach($events as $key => $label)
-                    <tr><td>{{ $label }}</td>@foreach(['app', 'mail'] as $channel)<td><input type="checkbox" name="prefs[{{ $key }}][{{ $channel }}]" value="1" @checked($user->wants($key, $channel)) aria-label="{{ $label }} {{ $channel }}"></td>@endforeach</tr>
-                @endforeach
-            </tbody></table>
-            <div class="p-5"><button class="btn btn-primary">{{ __('Speichern') }}</button></div>
         </form>
         <form method="post" action="{{ route('account.password') }}" class="card pad">
             @csrf
@@ -31,7 +20,7 @@
         </form>
         <div class="card pad">
             <h2 class="h2 mb-2">{{ __('Meine Daten') }}</h2>
-            <p class="mb-3 text-sm muted">{{ __('Lade alle zu dir gespeicherten Daten herunter oder lösche dein Konto. Beiträge bleiben ohne Namen erhalten.') }}</p>
+            <p class="mb-3 text-sm muted">{{ __('Lade alle zu dir gespeicherten Daten herunter oder lösche dein Konto.') }}</p>
             <a class="btn" href="{{ route('account.export') }}"><i class="bx bx-download"></i>{{ __('Daten exportieren') }}</a>
             <form method="post" action="{{ route('account.destroy') }}" class="mt-5" data-confirm="{{ __('Konto endgültig löschen?') }}">
                 @csrf @method('delete')

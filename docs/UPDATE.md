@@ -11,6 +11,17 @@ kopiert die neue Version, führt die Migrationen aus und stellt bei einem Fehler
 Manuell: Archiv über die Installation entpacken (`.env` und `storage` behalten), danach auf der Update-Seite
 «Datenbank aktualisieren» wählen oder `php artisan migrate --force` ausführen.
 
+## Von 1.x auf 2.0
+
+2.0 enthält nur noch die Umfragen. **Feedback, Roadmap, Changelog, Anhänge, Widgets und GitHub-Anbindung werden beim Update
+samt Daten gelöscht.** Vorher die Datenbank sichern (der Updater legt bei MySQL/MariaDB selbst eine Kopie in `storage/app/backups` ab;
+Anhänge aus `storage/app/private/attachments` bei Bedarf von Hand kopieren).
+
+- Umfragen, Antworten, Einladungen, Benutzer, Organisationen, Projekte und API-Token bleiben.
+- Moderatoren und Entwickler erhalten die Rolle «Auswertung ansehen»; Community-Mitglieder und Leser verlieren den Zugriff.
+- Angepasste Rechte je Rolle werden zurückgesetzt.
+- Webhooks werden auf `survey.response` umgestellt und deaktiviert. Ziel prüfen und wieder einschalten.
+
 ## Release-Ablauf
 
 Branches: `canary` (Entwicklung) → `beta` → `main`. Alle Workflows werden von Hand gestartet (GitHub → Actions).

@@ -1,19 +1,16 @@
 # VylarisFeedback
 
-Selbst hostbare Plattform für Produktfeedback, Feature Requests, Fehlerberichte, Roadmap und Changelog.
+Selbst hostbare Umfrage- und Feedback-Formulare mit Einladungen, Auswertung und API.
 Lizenz: [AGPL-3.0](LICENSE).
 
 ## Funktionen
 
-- Mehrere Organisationen mit strikter Datentrennung, beliebig viele Projekte je Organisation
-- Feedback mit Boards, Kategorien, eigenen Status, Stimmen, Kommentaren, Anhängen und internen Notizen
-- Duplikatvorschläge beim Schreiben, Zusammenführen, Moderation und Meldungen
-- Öffentliche oder private Projekte, Rollen und Rechte je Projekt
-- Roadmap (Kanban, Liste, Zeitachse) und Changelog mit Entwürfen, Planung und RSS
-- Umfragen mit Einladungen per Mail und API, Auswertung und Export
-- Widgets für fremde Seiten, API mit Zugriffstoken, signierte Webhooks
-- Anmeldung per E-Mail-Link, Passwort oder OpenID Connect (VylarisAuth)
-- GitHub-Anbindung, Statistiken, globale Suche, Audit-Log
+- Formular-Editor mit mehreren Fragetypen und bedingten Fragen
+- Einladungen per Mail (von Hand oder per API) und öffentlicher Link
+- Auswertung mit Excel- und CSV-Export, Alarm bei schlechten Bewertungen, wahlweise anonym
+- API mit Zugriffstoken: Umfragen auslösen und Ergebnisse abrufen; signierte Webhooks
+- Mehrere Organisationen mit strikter Datentrennung, Rollen und Rechte je Projekt
+- Anmeldung per E-Mail-Link, Passwort oder OpenID Connect (VylarisAuth), Audit-Log
 - Deutsch, Englisch, Französisch, Italienisch; helles und dunkles Design; White Label
 - Web-Installer und Updater, lauffähig auf gewöhnlichem PHP-Hosting
 
@@ -27,7 +24,6 @@ Node, Docker oder dauerhaft laufende Prozesse sind auf dem Server nicht nötig.
 - [Installation](docs/INSTALL.md)
 - [Updates und Releases](docs/UPDATE.md)
 - [Umfragen](docs/UMFRAGEN.md)
-- [Widgets](docs/WIDGETS.md)
 - [API und Webhooks](docs/API.md)
 - [Architektur](docs/ARCHITECTURE.md)
 

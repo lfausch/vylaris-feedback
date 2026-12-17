@@ -5,9 +5,11 @@ namespace App\Http\Controllers\Admin;
 use App\Models\AuditLog;
 use App\Models\Organization;
 use App\Models\Project;
+use App\Models\Survey;
 use App\Services\Audit;
 use App\Services\Projects;
-use App\Services\Stats;
+use App\Models\SurveyInvitation;
+use App\Models\SurveyResponse;
 use App\Support\Access;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
@@ -30,13 +32,20 @@ class OverviewController extends AdminController
     public function dashboard()
     {
         $user = auth()->user();
-        $projects = Access::manageableProjects($user)->with('organization')->withCount(['feedback', 'reports' => fn ($q) => $q->whereNull('resolved_at')])->orderBy('name')->get();
+        $projects = Access::manageableProjects($user)->with('organization')->withCount('surveys')->orderBy('name')->get();
         abort_unless($projects->isNotEmpty() || $user->is_superadmin || $user->organizationMemberships()->where('role', 'admin')->exists(), 403);
-        $ids = $projects->filter(fn ($p) => Access::can($user, $p, 'stats.view'))->pluck('id')->all();
+        $ids = $projects->filter(fn ($p) => Access::can($user, $p, 'surveys.results'))->pluck('id')->all();
+        $since = now()->subDays(30);
+        $responses = SurveyResponse::whereIn('survey_id', Survey::whereIn('project_id', $ids)->select('id'))->where('created_at', '>=', $since);
 
         return view('admin.dashboard', [
             'projects' => $projects,
-            'stats' => Stats::collect($ids, 30),
+            'stats' => [
+                'surveys' => Survey::whereIn('project_id', $ids)->where('status', 'active')->count(),
+                'invited' => SurveyInvitation::whereIn('survey_id', Survey::whereIn('project_id', $ids)->select('id'))->where('created_at', '>=', $since)->count(),
+                'answered' => (clone $responses)->count(),
+                'low' => (clone $responses)->where('low', true)->count(),
+            ],
             'activity' => AuditLog::whereIn('project_id', $ids)->with('user', 'project')->orderByDesc('id')->limit(12)->get(),
         ]);
     }
@@ -118,7 +127,7 @@ class OverviewController extends AdminController
     public function storeProject(Request $request, Organization $organization)
     {
         $this->manage($organization);
-        $data = $request->validate(['name' => 'required|string|max:120', 'description' => 'nullable|string|max:1000', 'visibility' => 'required|in:public,private']);
+        $data = $request->validate(['name' => 'required|string|max:120', 'description' => 'nullable|string|max:1000']);
         $project = Projects::create($organization, $data + ['slug' => self::uniqueSlug(Project::class, $data['name']), 'locale' => app()->getLocale()]);
         Audit::log('project.created', $project, $project->name);
 

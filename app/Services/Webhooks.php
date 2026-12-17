@@ -3,11 +3,7 @@
 namespace App\Services;
 
 use App\Jobs\DeliverWebhook;
-use App\Models\ChangelogEntry;
-use App\Models\Comment;
-use App\Models\Feedback;
 use App\Models\Project;
-use App\Models\RoadmapItem;
 use App\Models\Webhook;
 use App\Models\WebhookDelivery;
 use App\Support\SafeUrl;
@@ -18,41 +14,11 @@ use Throwable;
 
 class Webhooks
 {
-    public const EVENTS = ['feedback.created', 'feedback.updated', 'feedback.voted', 'feedback.status_changed', 'comment.created', 'roadmap.created', 'roadmap.updated', 'changelog.published'];
+    public const EVENTS = ['survey.response'];
 
     public const MAX_ATTEMPTS = 5;
 
     private const BACKOFF = [1 => 60, 2 => 300, 3 => 1800, 4 => 7200];
-
-    public static function feedback(Feedback $f): array
-    {
-        $f->loadMissing('status', 'category', 'board');
-
-        return [
-            'id' => $f->number, 'type' => $f->type, 'title' => $f->title, 'body' => $f->body,
-            'status' => $f->status?->name, 'category' => $f->category?->name, 'board' => $f->board?->slug,
-            'votes' => $f->votes_count, 'comments' => $f->comments_count, 'created_at' => $f->created_at?->toIso8601String(),
-            'url' => route('portal.feedback.show', [$f->project, $f->number]),
-        ];
-    }
-
-    public static function comment(Comment $c): array
-    {
-        return ['id' => $c->id, 'feedback_id' => $c->feedback->number, 'parent_id' => $c->parent_id, 'body' => $c->body,
-            'author' => $c->user?->name, 'official' => $c->is_official, 'created_at' => $c->created_at->toIso8601String()];
-    }
-
-    public static function roadmap(RoadmapItem $i): array
-    {
-        return ['id' => $i->id, 'title' => $i->title, 'description' => $i->description, 'column' => $i->column?->name,
-            'start_date' => $i->start_date?->toDateString(), 'end_date' => $i->end_date?->toDateString(), 'visibility' => $i->visibility];
-    }
-
-    public static function changelog(ChangelogEntry $e): array
-    {
-        return ['id' => $e->id, 'title' => $e->title, 'body' => $e->body, 'version' => $e->version, 'category' => $e->category,
-            'published_at' => $e->published_at?->toIso8601String(), 'url' => route('portal.changelog.show', [$e->project, $e->id])];
-    }
 
     public static function dispatch(Project $project, string $event, array $data): void
     {

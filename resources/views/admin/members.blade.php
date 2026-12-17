@@ -12,7 +12,7 @@
         <form method="post" action="{{ route('admin.members.store', $project) }}" class="flex flex-wrap items-end gap-3 border-t border-line p-5">
             @csrf
             <div class="flex-1"><x-field name="email" type="email" :label="__('E-Mail-Adresse')" required /></div>
-            <x-field name="role" :label="__('Rolle')" value="member" :options="$roles" />
+            <x-field name="role" :label="__('Rolle')" value="viewer" :options="$roles" />
             <button class="btn mb-4">{{ __('Speichern') }}</button>
         </form>
     </div>

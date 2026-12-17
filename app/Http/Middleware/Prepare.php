@@ -34,15 +34,9 @@ class Prepare
 
         $response = $next($request);
 
-        $ancestors = "'none'";
-        if ($request->routeIs('embed.*') && is_object($project)) {
-            $domains = array_filter((array) $project->setting('allowed_domains'));
-            $ancestors = trim("'self' ".implode(' ', array_map(fn ($d) => str_contains($d, '://') ? $d : 'https://'.$d, $domains)));
-        } else {
-            $response->headers->set('X-Frame-Options', 'DENY');
-        }
+        $response->headers->set('X-Frame-Options', 'DENY');
         // Alpine.js benötigt 'unsafe-eval'; Inline-Skripte bleiben verboten.
-        $response->headers->set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self' https:; object-src 'none'; frame-ancestors {$ancestors}");
+        $response->headers->set('Content-Security-Policy', "default-src 'self'; script-src 'self' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data: https:; font-src 'self'; connect-src 'self'; base-uri 'self'; form-action 'self' https:; object-src 'none'; frame-ancestors 'none'");
         $response->headers->set('X-Content-Type-Options', 'nosniff');
         $response->headers->set('Referrer-Policy', 'strict-origin-when-cross-origin');
         $response->headers->set('Permissions-Policy', 'camera=(), microphone=(), geolocation=()');

@@ -3,7 +3,7 @@
         <p>{{ __('Installierte Version') }}: <strong>{{ $current }}</strong></p>
         @if($release)
             <p class="mt-2">{{ __('Version :version ist verfügbar.', ['version' => $release['version']]) }}</p>
-            <div class="prose mt-2 !text-sm">{{ \App\Support\Markdown::render($release['notes']) }}</div>
+            <div class="mt-2 text-sm whitespace-pre-line">{{ $release['notes'] }}</div>
             <form method="post" action="{{ route('admin.system.updates.run', 'install') }}" class="mt-3" data-confirm="{{ __('Update jetzt installieren? Die Seite ist währenddessen kurz im Wartungsmodus.') }}">@csrf<button class="btn btn-primary">{{ __('Installieren') }}</button></form>
         @endif
         <div class="mt-3 flex gap-2">

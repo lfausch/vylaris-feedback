@@ -15,8 +15,8 @@ class Login
     {
         $email = strtolower(trim($email));
         $user = User::where('email', $email)->first();
-        if ($user?->blocked_at || (! $user && Settings::get('app.registration') !== '1')) {
-            return; // Keine Rückmeldung, ob ein Konto besteht.
+        if (! $user || $user->blocked_at) {
+            return; // Keine Rückmeldung, ob ein Konto besteht. Neue Konten entstehen nur durch Einladung.
         }
         LoginToken::where('email', $email)->delete();
         $token = Str::random(48);

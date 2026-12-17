@@ -16,16 +16,16 @@ use Illuminate\Validation\Rule;
 
 class SurveyController extends AdminController
 {
-    private function survey(Project $project, int $id): Survey
+    private function survey(Project $project, int $id, string $permission = 'surveys.manage'): Survey
     {
-        $this->need($project, 'surveys.manage');
+        $this->need($project, $permission);
 
         return Survey::where('project_id', $project->id)->findOrFail($id)->setRelation('project', $project);
     }
 
     public function index(Project $project)
     {
-        $this->need($project, 'surveys.manage');
+        $this->need($project, 'surveys.results');
 
         return view('admin.surveys.index', ['project' => $project, 'surveys' => Survey::where('project_id', $project->id)->withCount(['invitations', 'responses'])->latest('id')->get()]);
     }
@@ -217,7 +217,7 @@ class SurveyController extends AdminController
 
     public function results(Project $project, int $survey)
     {
-        $survey = $this->survey($project, $survey)->load('questions');
+        $survey = $this->survey($project, $survey, 'surveys.results')->load('questions');
 
         return view('admin.surveys.results', [
             'project' => $project, 'survey' => $survey, 'summary' => Surveys::summary($survey),
@@ -231,7 +231,7 @@ class SurveyController extends AdminController
 
     public function export(Project $project, int $survey, string $format)
     {
-        $survey = $this->survey($project, $survey)->load('questions');
+        $survey = $this->survey($project, $survey, 'surveys.results')->load('questions');
         $rows = Surveys::table($survey);
         $body = $format === 'xlsx' ? Spreadsheet::xlsx($rows) : Spreadsheet::csv($rows);
         Audit::log('survey.exported', $project, $survey->title);

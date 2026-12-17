@@ -13,7 +13,7 @@ class SurveyTest extends TestCase
 {
     private function survey(array $data = [], $project = null): Survey
     {
-        $project ??= $this->project('private');
+        $project ??= $this->project();
         $survey = Surveys::create($project->id, 'Zufriedenheit', true);
         $survey->update($data + ['status' => 'active']);
 
@@ -59,8 +59,11 @@ class SurveyTest extends TestCase
         $this->actingAs($this->member($other, 'admin'));
         $this->get(route('admin.surveys.results', [$other, $s->id]))->assertNotFound();
         $this->get(route('admin.surveys.results', [$s->project, $s->id]))->assertNotFound();
-        $this->actingAs($this->member($s->project, 'developer'));
-        $this->get(route('admin.surveys', $s->project))->assertForbidden();
+        $this->actingAs($this->member($s->project, 'viewer'));
+        $this->get(route('admin.surveys', $s->project))->assertOk()->assertDontSee(__('Neue Umfrage'));
+        $this->get(route('admin.surveys.results', [$s->project, $s->id]))->assertOk();
+        $this->get(route('admin.surveys.edit', [$s->project, $s->id]))->assertForbidden();
+        $this->post(route('admin.surveys.store', $s->project), ['title' => 'x'])->assertForbidden();
     }
 
     public function test_invitation_mail_answer_alert_and_single_use(): void

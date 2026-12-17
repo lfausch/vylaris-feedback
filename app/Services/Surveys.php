@@ -159,6 +159,9 @@ class Surveys
 
             return $survey->responses()->create(['invitation_id' => $survey->anonymous ? null : $invitation?->id, 'answers' => $answers, 'low' => $low, 'created_at' => $time]);
         });
+        if ($response) {
+            Webhooks::dispatch($survey->project, 'survey.response', ['survey' => ['id' => $survey->id, 'title' => $survey->title]] + self::payload($survey, $response));
+        }
         if ($response && $low && $survey->alert_email) {
             self::alert($survey, $response);
         }
@@ -182,6 +185,21 @@ class Surveys
         dispatch(function () use ($survey, $lines) {
             Mail::raw(implode("\n\n", $lines), fn ($m) => $m->to($survey->alert_email)->subject(__('Schlechte Bewertung: :title', ['title' => $survey->title])));
         })->catch(fn (Throwable $e) => report($e));
+    }
+
+    /** Eine Antwort für API und Webhook. Bei anonymen Umfragen ohne Person und nur mit Datum. */
+    public static function payload(Survey $survey, SurveyResponse $response): array
+    {
+        $who = $survey->anonymous ? null : $response->invitation;
+
+        return [
+            'response_id' => $response->id,
+            'created_at' => $survey->anonymous ? $response->created_at->toDateString() : $response->created_at->toIso8601String(),
+            'poor_rating' => $response->low,
+            'contact' => $who ? ['name' => $who->name, 'email' => $who->email, 'reference' => $who->reference] : null,
+            'answers' => $survey->questions->filter(fn ($q) => isset($response->answers[$q->id]))
+                ->map(fn ($q) => ['question_id' => $q->id, 'label' => $q->label, 'value' => $response->answers[$q->id]])->values()->all(),
+        ];
     }
 
     public static function display($question, mixed $value): string

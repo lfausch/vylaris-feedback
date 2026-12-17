@@ -2,11 +2,10 @@
     "$schema": "https://getcomposer.org/schema.json",
     "name": "lfausch/vylaris-feedback",
     "type": "project",
-    "description": "Selbst hostbare Plattform für Produktfeedback, Roadmap und Changelog",
+    "description": "Selbst hostbare Umfrage- und Feedback-Formulare mit Auswertung und API",
     "keywords": [
         "feedback",
-        "roadmap",
-        "changelog"
+        "survey"
     ],
     "license": "AGPL-3.0-or-later",
     "require": {

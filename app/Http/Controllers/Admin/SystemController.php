@@ -3,7 +3,6 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Middleware\Prepare;
-use App\Models\Attachment;
 use App\Models\AuditLog;
 use App\Models\User;
 use App\Services\Audit;
@@ -67,7 +66,7 @@ class SystemController extends AdminController
 
     public function settings()
     {
-        return view('admin.system.settings', ['locales' => Prepare::LOCALES, 'types' => array_keys(Uploads::TYPES)]);
+        return view('admin.system.settings', ['locales' => Prepare::LOCALES]);
     }
 
     public function saveSettings(Request $request, string $section)
@@ -78,16 +77,15 @@ class SystemController extends AdminController
                 'app.default_locale' => ['required', Rule::in(array_keys(Prepare::LOCALES))],
                 'app.imprint_url' => 'nullable|url:http,https', 'app.privacy_url' => 'nullable|url:http,https',
             ],
-            'uploads' => ['upload.extensions' => ['required', 'string', 'regex:/^[a-z0-9, ]+$/i'], 'upload.max_kb' => 'required|integer|min:100|max:51200'],
             'mail' => [
                 'mail.host' => 'nullable|string|max:190', 'mail.port' => 'nullable|integer|min:1|max:65535', 'mail.encryption' => 'required|in:tls,ssl',
                 'mail.username' => 'nullable|string|max:190', 'mail.password' => 'nullable|string|max:190', 'mail.from' => 'nullable|email',
                 'mail.intro' => 'nullable|string|max:500', 'mail.footer' => 'nullable|string|max:500',
             ],
             'oidc' => ['oidc.issuer' => 'nullable|url:http,https', 'oidc.client_id' => 'nullable|string|max:190', 'oidc.client_secret' => 'nullable|string|max:300', 'oidc.label' => 'nullable|string|max:40'],
-            'privacy' => ['retention.audit_days' => 'required|integer|min:30|max:3650', 'retention.delivery_days' => 'required|integer|min:1|max:365', 'retention.notification_days' => 'required|integer|min:7|max:3650'],
+            'privacy' => ['retention.audit_days' => 'required|integer|min:30|max:3650', 'retention.delivery_days' => 'required|integer|min:1|max:365'],
         ][$section];
-        $toggles = ['general' => ['app.show_vylaris_branding', 'app.registration', 'webhooks.allow_private'], 'oidc' => ['oidc.enabled']][$section] ?? [];
+        $toggles = ['general' => ['app.show_vylaris_branding', 'webhooks.allow_private'], 'oidc' => ['oidc.enabled']][$section] ?? [];
 
         // Formularfelder heissen z. B. app__name, weil Punkte in Regeln Verschachtelung bedeuten.
         $mapped = [];
@@ -126,19 +124,6 @@ class SystemController extends AdminController
         }
 
         return back()->with('status', __('Testnachricht an :email gesendet.', ['email' => $request->user()->email]));
-    }
-
-    public function files()
-    {
-        return view('admin.system.files', ['files' => Attachment::with('project', 'feedback')->latest()->paginate(40), 'total' => (int) Attachment::sum('size')]);
-    }
-
-    public function destroyFile(Attachment $attachment)
-    {
-        Audit::log('file.deleted', $attachment->project, $attachment->name);
-        Uploads::delete($attachment);
-
-        return back()->with('status', __('Gelöscht.'));
     }
 
     public function audit()

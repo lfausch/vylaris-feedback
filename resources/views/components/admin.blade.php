@@ -5,24 +5,15 @@
     $links = [];
     if ($project) {
         $links = array_filter([
-            ['admin.project', 'bx-home-alt', __('Übersicht'), true],
-            ['admin.feedback', 'bx-bulb', __('Feedback'), $can('internal.view')],
-            ['admin.moderation', 'bx-shield', __('Moderation'), $can('feedback.moderate') || $can('comments.moderate')],
-            ['admin.roadmap', 'bx-map-alt', __('Roadmap'), $can('roadmap.edit')],
-            ['admin.changelog', 'bx-news', __('Changelog'), $can('changelog.publish')],
-            ['admin.surveys', 'bx-poll', __('Umfragen'), $can('surveys.manage')],
-            ['admin.stats', 'bx-bar-chart-alt-2', __('Statistiken'), $can('stats.view')],
-            ['admin.taxonomy', 'bx-purchase-tag', __('Kategorien & Status'), $can('project.settings')],
+            ['admin.surveys', 'bx-poll', __('Umfragen'), $can('surveys.results')],
             ['admin.members', 'bx-group', __('Mitglieder & Rechte'), $can('members.manage')],
-            ['admin.integrations', 'bx-plug', __('Integrationen'), $can('integrations.manage')],
-            ['admin.widgets', 'bx-code-block', __('Widgets'), $can('project.settings')],
+            ['admin.integrations', 'bx-plug', __('API & Webhooks'), $can('integrations.manage')],
             ['admin.settings', 'bx-cog', __('Einstellungen'), $can('project.settings')],
             ['admin.audit', 'bx-history', __('Protokoll'), $can('project.settings')],
         ], fn ($l) => $l[3]);
     }
     $global = [['admin.dashboard', 'bx-grid-alt', __('Dashboard')], ['admin.organizations', 'bx-buildings', __('Organisationen')]];
-    $system = $user->is_superadmin ? [['admin.system.users', 'bx-user', __('Benutzer')], ['admin.system.settings', 'bx-slider', __('Konfiguration')], ['admin.system.files', 'bx-file', __('Dateien')],
-        ['admin.system.audit', 'bx-list-check', __('Audit-Log')], ['admin.system.status', 'bx-pulse', __('Systemstatus')], ['admin.system.updates', 'bx-cloud-download', __('Updates')]] : [];
+    $system = $user->is_superadmin ? [['admin.system.users', 'bx-user', __('Benutzer')], ['admin.system.settings', 'bx-slider', __('Konfiguration')], ['admin.system.audit', 'bx-list-check', __('Audit-Log')], ['admin.system.status', 'bx-pulse', __('Systemstatus')], ['admin.system.updates', 'bx-cloud-download', __('Updates')]] : [];
     $switch = \App\Support\Access::manageableProjects($user)->orderBy('name')->get();
 @endphp
 <!doctype html>
@@ -32,7 +23,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
     <meta name="base-path" content="{{ request()->getBaseUrl() }}">
-    @if(session('clear_draft'))<meta name="clear-draft" content="{{ session('clear_draft') }}">@endif
     <meta name="robots" content="noindex">
     <title>{{ $title }} · {{ $project?->name ?? \App\Support\Settings::get('app.name') }}</title>
     <script src="{{ asset('theme.js') }}"></script>
@@ -69,10 +59,9 @@
         </details>
     @endif
     <div class="mt-auto border-t border-line pt-2">
-        @if($project)<a class="navlink" href="{{ route('portal.board', $project) }}"><i class="bx bx-link-external"></i>{{ __('Öffentliche Ansicht') }}</a>@endif
         <a class="navlink" href="{{ route('account') }}"><x-avatar :user="$user" size="size-5" />{{ $user->name }}</a>
         <x-preferences />
-        <form method="post" action="{{ route('logout') }}" data-logout>@csrf<button class="navlink w-full cursor-pointer"><i class="bx bx-log-out"></i>{{ __('Abmelden') }}</button></form>
+        <form method="post" action="{{ route('logout') }}">@csrf<button class="navlink w-full cursor-pointer"><i class="bx bx-log-out"></i>{{ __('Abmelden') }}</button></form>
         <p class="hint px-3">{{ __('Version') }} {{ \App\Services\Updater::current() }}</p>
         @if(\App\Support\Settings::get('app.show_vylaris_branding') === '1')<a class="hint block px-3" href="https://vylaris.ch">Powered by VylarisFeedback</a>@endif
     </div>

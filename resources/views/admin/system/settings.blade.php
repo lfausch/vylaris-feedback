@@ -10,14 +10,7 @@
         <x-field name="app__imprint_url" type="url" :label="__('Link zum Impressum')" :value="$s('app.imprint_url')" />
         <x-field name="app__privacy_url" type="url" :label="__('Link zur Datenschutzerklärung')" :value="$s('app.privacy_url')" />
         <label class="check mb-2"><input type="checkbox" name="app__show_vylaris_branding" value="1" @checked($s('app.show_vylaris_branding') === '1')>{{ __('Hinweis «Powered by» anzeigen') }}</label>
-        <label class="check mb-2"><input type="checkbox" name="app__registration" value="1" @checked($s('app.registration') === '1')>{{ __('Neue Konten per Anmeldelink erlauben') }}</label>
         <label class="check mb-4"><input type="checkbox" name="webhooks__allow_private" value="1" @checked($s('webhooks.allow_private') === '1')>{{ __('Webhooks in private Netze erlauben') }}</label>
-        <button class="btn btn-primary">{{ __('Speichern') }}</button>
-    </form>
-    <form method="post" action="{{ route('admin.system.settings.save', 'uploads') }}" class="card pad mb-5">
-        @csrf @method('put')<h2 class="h2 mb-3">{{ __('Dateiuploads') }}</h2>
-        <x-field name="upload__extensions" :label="__('Erlaubte Endungen')" :value="$s('upload.extensions')" :hint="__('Möglich: :types', ['types' => implode(', ', $types)])" required />
-        <x-field name="upload__max_kb" type="number" :label="__('Maximale Grösse in KB')" :value="$s('upload.max_kb')" required />
         <button class="btn btn-primary">{{ __('Speichern') }}</button>
     </form>
     <form method="post" action="{{ route('admin.system.settings.save', 'mail') }}" class="card pad mb-2">
@@ -47,10 +40,9 @@
     </form>
     <form method="post" action="{{ route('admin.system.settings.save', 'privacy') }}" class="card pad">
         @csrf @method('put')<h2 class="h2 mb-3">{{ __('Aufbewahrung (Tage)') }}</h2>
-        <div class="grid gap-x-3 sm:grid-cols-3">
+        <div class="grid gap-x-3 sm:grid-cols-2">
             <x-field name="retention__audit_days" type="number" :label="__('Audit-Log')" :value="$s('retention.audit_days')" />
             <x-field name="retention__delivery_days" type="number" :label="__('Webhook-Protokoll')" :value="$s('retention.delivery_days')" />
-            <x-field name="retention__notification_days" type="number" :label="__('Benachrichtigungen')" :value="$s('retention.notification_days')" />
         </div>
         <button class="btn btn-primary">{{ __('Speichern') }}</button>
     </form>
