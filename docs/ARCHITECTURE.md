@@ -24,3 +24,10 @@ täglich nach den Aufbewahrungsfristen.
 ## Datenschutz
 
 Anonyme Antworten werden ohne Verknüpfung zur Person und nur mit Datum gespeichert. Konten lassen sich exportieren und anonymisieren.
+
+## Oberfläche
+
+- Gestaltungswerte (Bewegung, Farben) sind CSS-Variablen in `resources/css/app.css`; Komponenten sind Klassen wie `.toast`, `.dialog`, `.palette`, `.banner`.
+- `resources/js/ui.js` bündelt das Verhalten: Toasts, Bestätigungsdialog, Kopieren, Befehlspalette, Filter, Verbindungsstatus. Texte kommen übersetzt aus dem versteckten Element `#ui` (`components/ui.blade.php`), weil die CSP keine Inline-Skripte erlaubt. Die Daten der Befehlspalette stehen als JSON-Block im Layout.
+- Blade-Komponenten: `field` (Label, Hinweis, Feldfehler), `empty`, `time`, `flash`, `dropdown`, `errors/layout`.
+- Bewusst nicht umgesetzt: Skeleton-Platzhalter (Seiten werden serverseitig gerendert, nichts wird nachgeladen), Benachrichtigungscenter, Tour, Diagrammbibliothek.

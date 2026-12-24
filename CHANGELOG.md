@@ -1,5 +1,19 @@
 # Änderungen
 
+## 3.1.0
+
+Überarbeitete Oberfläche. Funktionen, API, Datenbank und Rechte bleiben unverändert.
+
+- Rückmeldungen als Toasts (oben rechts, Fehler bleiben stehen, pausieren beim Darüberfahren).
+- Eigener, per Tastatur bedienbarer Bestätigungsdialog statt des Browserdialogs.
+- Befehlspalette mit Strg/Cmd + K: Umfragen, Auswertungen und Verwaltungsseiten direkt öffnen.
+- Fehler stehen direkt am Feld, das erste fehlerhafte Feld wird fokussiert.
+- Startseite mit Suche und Statusfilter, relative Zeitangaben (genaues Datum beim Darüberfahren).
+- Eigene Fehlerseiten (403, 404, 419, 429, 500, 503), Hinweis bei fehlender Verbindung, Fortschrittsbalken beim Seitenwechsel.
+- Buttons zeigen beim Absenden einen Ladezustand; Kopieren-Schaltflächen für Cron-Befehl und Schlüssel.
+- Brotkrumen-Navigation, Sprunglink zum Inhalt, Tastaturbedienung für Menüs, Menü für Mobilgeräte.
+- Animationen sind dezent und entfallen bei «Bewegung reduzieren».
+
 ## 3.0.0
 
 **Achtung: Organisationen und Projekte entfallen. Vor dem Update die Datenbank sichern.** Details in [docs/UPDATE.md](docs/UPDATE.md).

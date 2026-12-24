@@ -51,5 +51,6 @@
     <a class="hover:underline" href="https://github.com/lfausch/vylaris-feedback">{{ __('Quellcode (AGPL-3.0)') }}</a>
     @if(\App\Support\Settings::get('app.show_vylaris_branding') === '1')<a class="hover:underline" href="https://vylaris.ch">Powered by VylarisFeedback</a>@endif
 </footer>
+<x-ui />
 </body>
 </html>

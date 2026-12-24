@@ -1,0 +1,1 @@
+<x-errors.layout code="404" icon="bx-search-alt" :heading="__('Seite nicht gefunden')" :text="__('Die Adresse stimmt nicht, oder die Umfrage ist nicht mehr verfügbar. Ein Link zu einer Umfrage ist nur gültig, solange sie aktiv ist.')"></x-errors.layout>

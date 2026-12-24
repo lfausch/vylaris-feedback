@@ -21,5 +21,6 @@
     @if($url = \App\Support\Settings::get('app.imprint_url'))<a class="hover:underline" href="{{ $url }}">{{ __('Impressum') }}</a>@endif
     @if($url = \App\Support\Settings::get('app.privacy_url'))<a class="hover:underline" href="{{ $url }}">{{ __('Datenschutz') }}</a>@endif
 </footer>
+<x-ui />
 </body>
 </html>

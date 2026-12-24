@@ -30,7 +30,7 @@
         <p class="hint mb-3">{{ __('Basisadresse') }}: <code>{{ url('api/v1/surveys') }}</code></p>
         <p class="hint mb-3">{{ __('Lesen reicht für Ergebnisse. Zum Auslösen von Umfragen braucht der Schlüssel Schreibzugriff.') }}</p>
         @foreach($tokens as $t)
-            <div class="mb-2 flex items-center gap-3 text-sm"><span class="flex-1">{{ $t->name }} <span class="hint">{{ $t->user->name }} · {{ $t->can_write ? __('Lesen und Schreiben') : __('Nur Lesen') }} · {{ $t->last_used_at?->diffForHumans() ?? __('nie benutzt') }}</span></span>
+            <div class="mb-2 flex items-center gap-3 text-sm"><span class="flex-1">{{ $t->name }} <span class="hint">{{ $t->user->name }} · {{ $t->can_write ? __('Lesen und Schreiben') : __('Nur Lesen') }} · <x-time :at="$t->last_used_at" :fallback="__('nie benutzt')" /></span></span>
                 <form method="post" action="{{ route('admin.tokens.destroy', $t->id) }}" data-confirm="{{ __('Schlüssel widerrufen?') }}">@csrf @method('delete')<button class="btn btn-sm btn-danger">{{ __('Widerrufen') }}</button></form></div>
         @endforeach
         <form method="post" action="{{ route('admin.tokens.store') }}" class="mt-3 flex flex-wrap items-end gap-3">

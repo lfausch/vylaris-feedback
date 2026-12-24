@@ -1,0 +1,1 @@
+<x-errors.layout code="403" icon="bx-lock-alt" :heading="__('Kein Zugriff')" :text="__('Dafür hast du keine Berechtigung. Frag eine Administratorin oder einen Administrator, wenn du Zugriff brauchst.')"></x-errors.layout>

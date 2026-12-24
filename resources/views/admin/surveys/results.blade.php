@@ -53,14 +53,17 @@
     <h2 class="h2 mt-6 mb-2">{{ __('Einzelne Antworten') }}</h2>
     @forelse($responses as $r)
         <details class="card mb-2 p-3 {{ $r->low ? 'border-red-500/50' : '' }}">
-            <summary class="cursor-pointer">{{ $r->created_at->timezone('Europe/Zurich')->format($survey->anonymous ? 'd.m.Y' : 'd.m.Y H:i') }} · {{ $survey->anonymous || ! $r->invitation ? __('Anonym') : ($r->invitation->name ?: $r->invitation->email) }}@if($r->low) <i class="bx bx-error text-red-500" aria-hidden="true"></i><span class="sr-only">{{ __('Schlechte Bewertungen') }}</span>@endif</summary>
+            <summary class="cursor-pointer">@if($survey->anonymous){{ $r->created_at->timezone('Europe/Zurich')->format('d.m.Y') }}@else<x-time :at="$r->created_at" />@endif · {{ $survey->anonymous || ! $r->invitation ? __('Anonym') : ($r->invitation->name ?: $r->invitation->email) }}@if($r->low) <i class="bx bx-error text-red-500" aria-hidden="true"></i><span class="sr-only">{{ __('Schlechte Bewertungen') }}</span>@endif</summary>
             <dl class="mt-3 text-sm">
                 @foreach($survey->questions as $q)@if(isset($r->answers[$q->id]))<dt class="font-semibold">{{ $q->label }}</dt><dd class="mb-2 whitespace-pre-line">{{ \App\Services\Surveys::display($q, $r->answers[$q->id]) }}</dd>@endif @endforeach
             </dl>
             <form method="post" action="{{ route('admin.surveys.responses.destroy', [$survey->id, $r->id]) }}" data-confirm="{{ __('Antwort löschen?') }}">@csrf @method('delete')<button class="btn btn-sm btn-danger">{{ __('Löschen') }}</button></form>
         </details>
     @empty
-        <div class="empty"><i class="bx bx-poll"></i>{{ __('Noch keine Antworten.') }}</div>
+        <x-empty icon="bx-poll" :title="__('Noch keine Antworten')">
+            {{ __('Sobald jemand die Umfrage ausfüllt, erscheinen hier Auswertung und einzelne Antworten.') }}
+            <x-slot:action><a class="btn btn-primary" href="{{ route('admin.surveys.invitations', $survey->id) }}"><i class="bx bx-mail-send" aria-hidden="true"></i>{{ __('Umfrage versenden') }}</a></x-slot:action>
+        </x-empty>
     @endforelse
     <x-pagination :paginator="$responses" />
 </x-admin>

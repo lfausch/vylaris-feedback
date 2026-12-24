@@ -13,7 +13,7 @@
     <div class="card overflow-x-auto"><table class="table"><tbody>
         @foreach($users as $u)
             <tr>
-                <td>{{ $u->name }} @if($u->is_superadmin)<x-badge color="#8b5cf6">{{ __('Administrator') }}</x-badge>@endif @if($u->blocked_at)<x-badge color="#ef4444">{{ __('Gesperrt') }}</x-badge>@endif<div class="hint">{{ $u->email }} · {{ $u->last_seen_at?->diffForHumans() }}</div></td>
+                <td>{{ $u->name }} @if($u->is_superadmin)<x-badge color="#8b5cf6">{{ __('Administrator') }}</x-badge>@endif @if($u->blocked_at)<x-badge color="#ef4444">{{ __('Gesperrt') }}</x-badge>@endif<div class="hint">{{ $u->email }} · <x-time :at="$u->last_seen_at" :fallback="__('nie angemeldet')" /></div></td>
                 <td class="text-right">
                     @unless($u->anonymized_at)
                         <div class="flex flex-wrap justify-end gap-1">

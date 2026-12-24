@@ -1,6 +1,6 @@
 <div class="mb-5">
     <div class="mb-3 flex flex-wrap items-center gap-2">
-        <a class="btn btn-sm" href="{{ route('admin.dashboard') }}"><i class="bx bx-arrow-back"></i>{{ __('Alle Umfragen') }}</a>
+        <nav class="crumbs !mb-0" aria-label="{{ __('Brotkrumen') }}"><a href="{{ route('admin.dashboard') }}"><i class="bx bx-arrow-back" aria-hidden="true"></i> {{ __('Alle Umfragen') }}</a></nav>
         <x-status :status="$survey->status" />
         <div class="ml-auto flex flex-wrap gap-2">
             <a class="btn btn-sm" href="{{ route('admin.surveys.preview', $survey->id) }}" target="_blank" rel="noopener"><i class="bx bx-show"></i>{{ __('Vorschau') }}</a>

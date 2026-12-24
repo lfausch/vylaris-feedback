@@ -1,4 +1,5 @@
 import Alpine from 'alpinejs';
+import { toast } from './ui.js';
 
 Alpine.data('theme', () => ({
     mode: window.vfTheme.get(),
@@ -7,13 +8,16 @@ Alpine.data('theme', () => ({
 
 document.addEventListener('submit', (event) => {
     const form = event.target;
-    const message = event.submitter?.dataset.confirm ?? form.dataset.confirm;
-    if (message && !window.confirm(message)) { event.preventDefault(); return; }
-    // Doppeltes Absenden verhindern und Ladezustand zeigen.
-    if (!event.defaultPrevented && form.method !== 'get' && form.method !== 'dialog') {
+    // Doppeltes Absenden verhindern und Ladezustand am Button zeigen.
+    if (!event.defaultPrevented && form.method !== 'get' && form.method !== 'dialog' && !form.matches('[data-autosave]')) {
         setTimeout(() => {
             const button = event.submitter;
-            if (button) { button.disabled = true; button.insertAdjacentHTML('afterbegin', '<i class="bx bx-loader-alt bx-spin" aria-hidden="true"></i>'); }
+            if (button && !event.defaultPrevented) {
+                button.disabled = true;
+                button.classList.add('is-loading');
+                button.setAttribute('aria-busy', 'true');
+                button.insertAdjacentHTML('afterbegin', '<i class="bx bx-loader-alt bx-spin" aria-hidden="true"></i>');
+            }
         });
     }
 });
@@ -74,10 +78,12 @@ document.querySelectorAll('form[data-autosave]').forEach((form) => {
                 const data = await response.json().catch(() => ({}));
                 state.textContent = response.ok ? form.dataset.saved : (Object.values(data.errors ?? {})[0]?.[0] ?? data.message ?? response.statusText);
                 state.classList.toggle('text-red-500', !response.ok);
+                if (!response.ok) toast(state.textContent, 'error');
                 return response.ok;
             } catch (error) {
                 state.textContent = error.message;
                 state.classList.add('text-red-500');
+                toast(navigator.onLine ? error.message : document.getElementById('ui')?.dataset.offlineSave, 'error');
                 return false;
             }
         });
@@ -127,12 +133,6 @@ document.querySelectorAll('form[data-question-editor]').forEach((form) => {
     fill(value.dataset.value);
     parent.addEventListener('change', () => fill());
 });
-
-document.querySelectorAll('[data-copy]').forEach((button) => button.addEventListener('click', () => {
-    const input = document.querySelector(button.dataset.copy);
-    input.select();
-    navigator.clipboard?.writeText(input.value);
-}));
 
 window.Alpine = Alpine;
 Alpine.start();
